@@ -7,7 +7,7 @@ from sample_data import NATIONAL_BENCHMARKS, TEAM_STATS, SAMPLE_MATCHUP
 
 st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", layout="wide")
 st.title("🏈 College Football Yardage Lab")
-st.caption("V0.2 · CollegeFootballData connection · Yardage projection prototype")
+st.caption("V0.3 · Live team data · Season averages and recent-form medians")
 
 st.sidebar.header("Data source")
 season = st.sidebar.selectbox("Season", [2026, 2025, 2024], index=0)
@@ -59,6 +59,13 @@ with c2:
     home_index = home_options.index(team_names[default_home]) if team_names[default_home] in home_options else 0
     home_name = st.selectbox("Home team", home_options, index=home_index)
 
+st.subheader("Projection input window")
+input_window = st.radio(
+    "Use which team-performance sample?",
+    ["Full-season average", "Last 5 games · median"],
+    horizontal=True,
+    help="The median reduces the influence of unusually high or low yardage games.",
+)
 st.subheader("Editable team statistics")
 edit_cols = st.columns(2)
 edited = {}
@@ -67,15 +74,20 @@ for col, team_name in zip(edit_cols, [away_name, home_name]):
         st.markdown(f"**{team_name}**")
         original = source_data[team_name]
         edited[team_name] = {}
+        use_recent = input_window == "Last 5 games · median" and "recent_off_pass" in original
+        if use_recent:
+            st.caption(f"Recent sample: {original.get('recent_games', 0)} games")
         for key, label in [
             ("off_pass", "Offense: passing yards/game"),
             ("off_rush", "Offense: rushing yards/game"),
             ("def_pass_allowed", "Defense: passing yards allowed/game"),
             ("def_rush_allowed", "Defense: rushing yards allowed/game"),
         ]:
+            source_key = f"recent_{key}" if use_recent else key
             edited[team_name][key] = st.number_input(
                 label, min_value=0.0, max_value=1000.0,
-                value=float(original[key]), step=1.0, key=f"{season}_{team_name}_{key}"
+                value=float(original[source_key]), step=1.0,
+                key=f"{season}_{team_name}_{input_window}_{key}"
             )
 
 away = edited[away_name]
@@ -113,4 +125,4 @@ st.bar_chart(chart_data, use_container_width=True)
 
 st.subheader("How the model works")
 st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")
-st.caption("Passing and rushing are calculated separately, then added for total offensive yards. The live connector averages team game statistics and opponent production allowed from CFBD box scores. This baseline does not yet adjust for pace, injuries, weather, or game script.")
+st.caption("Passing and rushing are calculated separately, then added for total offensive yards. Choose full-season averages or the median of each team's most recent five games. This version does not yet adjust for pace, injuries, weather, or game script.")

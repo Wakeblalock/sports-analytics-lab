@@ -124,15 +124,35 @@ def load_team_averages(year: int) -> dict:
             row["def_pass_allowed"] += opp_pass
             row["def_rush_allowed"] += opp_rush
             row["games"] += 1
+            row["game_rows"].append({
+                "week": game.get("week", 0) or 0,
+                "off_pass": pass_yards,
+                "off_rush": rush_yards,
+                "def_pass_allowed": opp_pass,
+                "def_rush_allowed": opp_rush,
+            })
 
-    return {
-        team: {
-            key: round(values[key] / values["games"], 2)
-            for key in ("off_pass", "off_rush", "def_pass_allowed", "def_rush_allowed")
+    result = {}
+    stat_keys = ("off_pass", "off_rush", "def_pass_allowed", "def_rush_allowed")
+    for team, values in totals.items():
+        if values["games"] == 0:
+            continue
+        ordered_games = sorted(values["game_rows"], key=lambda row: row["week"])
+        recent_games = ordered_games[-5:]
+        result[team] = {
+            key: round(values[key] / values["games"], 2) for key in stat_keys
         }
-        for team, values in totals.items()
-        if values["games"] > 0
-    }
+        result[team]["games_played"] = values["games"]
+        result[team]["recent_games"] = len(recent_games)
+        for key in stat_keys:
+            recent_values = sorted(row[key] for row in recent_games)
+            middle = len(recent_values) // 2
+            if len(recent_values) % 2:
+                median = recent_values[middle]
+            else:
+                median = (recent_values[middle - 1] + recent_values[middle]) / 2
+            result[team][f"recent_{key}"] = round(median, 2)
+    return result
 
 
 def _number(value):

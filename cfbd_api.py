@@ -15,9 +15,14 @@ def _api_key():
     try:
         key = st.secrets["CFBD_API_KEY"]
     except KeyError as exc:
+        try:
+            available = ", ".join(sorted(str(name) for name in st.secrets.keys())) or "(none)"
+        except Exception:
+            available = "(could not inspect secret names)"
         raise CFBDAPIError(
-            "The app cannot find a secret named CFBD_API_KEY. Check the exact key name "
-            "under Streamlit → Manage app → Settings → Secrets, then save and reboot."
+            "The app cannot find CFBD_API_KEY. Secret names visible to this running app: "
+            f"{available}. This lists names only, never secret values. Check that CFBD_API_KEY "
+            "is a top-level TOML key in this app's Settings → Secrets."
         ) from exc
     except Exception as exc:
         raise CFBDAPIError(

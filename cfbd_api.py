@@ -12,27 +12,32 @@ class CFBDAPIError(RuntimeError):
 
 
 def _api_key():
+    """Read the configured CFBD key and report configuration errors safely."""
     try:
-        key = st.secrets["CFBD_API_KEY"]
-    except KeyError as exc:
-        try:
+        # Streamlit's secrets object is mapping-like; enumerate keys first so
+        # the lookup uses the exact key exposed by the running app.
+        matching_name = next(
+            (name for name in st.secrets.keys() if str(name).strip() == "CFBD_API_KEY"),
+            None,
+        )
+        if matching_name is None:
             available = ", ".join(sorted(str(name) for name in st.secrets.keys())) or "(none)"
-        except Exception:
-            available = "(could not inspect secret names)"
-        raise CFBDAPIError(
-            "The app cannot find CFBD_API_KEY. Secret names visible to this running app: "
-            f"{available}. This lists names only, never secret values. Check that CFBD_API_KEY "
-            "is a top-level TOML key in this app's Settings → Secrets."
-        ) from exc
+            raise CFBDAPIError(
+                "CFBD_API_KEY is not present as a top-level secret. "
+                f"Visible secret names: {available}."
+            )
+        key = st.secrets[matching_name]
+    except CFBDAPIError:
+        raise
     except Exception as exc:
         raise CFBDAPIError(
-            f"Streamlit could not read its Secrets settings ({type(exc).__name__}: {exc}). "
-            "Check the Secrets editor for a formatting or TOML error."
+            f"Streamlit found the secret name but could not read its value "
+            f"({type(exc).__name__}: {exc}). Check the Secrets TOML formatting."
         ) from exc
 
-    if not str(key).strip():
+    if key is None or not str(key).strip():
         raise CFBDAPIError(
-            "CFBD_API_KEY exists in Secrets but its value is empty. Add the API key between quotes."
+            "CFBD_API_KEY is present but its value is empty. Add the key between quotes."
         )
     return str(key).strip()
 

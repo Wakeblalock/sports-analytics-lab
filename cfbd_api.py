@@ -46,22 +46,52 @@ def _api_key():
 def load_team_averages(year: int) -> dict:
     """Return per-game offensive and opponent-allowed yardage averages by team."""
     headers = {"Authorization": f"Bearer {_api_key()}", "Accept": "application/json"}
-    params = {"year": year, "seasonType": "both", "classification": "fbs"}
-    try:
-        response = requests.get(
-            f"{BASE_URL}/games/teams", headers=headers, params=params, timeout=30
-        )
-    except requests.RequestException as exc:
-        raise CFBDAPIError(f"Could not reach CollegeFootballData: {exc}") from exc
+    all_games = []
+    seen_game_ids = set()
 
-    if response.status_code == 401:
-        raise CFBDAPIError("CollegeFootballData rejected the API key (401). Check the key in Streamlit Secrets.")
-    if response.status_code == 403:
-        raise CFBDAPIError("CollegeFootballData denied this request (403). Your API plan may not include this endpoint.")
-    if response.status_code == 429:
-        raise CFBDAPIError("CollegeFootballData request limit reached (429). Wait before trying again.")
-    if not response.ok:
-        raise CFBDAPIError(f"CollegeFootballData returned HTTP {response.status_code}: {response.text[:250]}")
+    # CFBD requires a week, team, or conference selector for /games/teams.
+    # Pull each FBS week and deduplicate games in case season types overlap.
+    for week in range(1, 17):
+        params = {
+            "year": year,
+            "week": week,
+            "seasonType": "both",
+            "classification": "fbs",
+        }
+        try:
+            response = requests.get(
+                f"{BASE_URL}/games/teams", headers=headers, params=params, timeout=30
+            )
+        except requests.RequestException as exc:
+            raise CFBDAPIError(f"Could not reach CollegeFootballData: {exc}") from exc
+
+        if response.status_code == 401:
+            raise CFBDAPIError("CollegeFootballData rejected the API key (401). Check the key in Streamlit Secrets.")
+        if response.status_code == 403:
+            raise CFBDAPIError("CollegeFootballData denied this request (403). Your API plan may not include this endpoint.")
+        if response.status_code == 429:
+            raise CFBDAPIError("CollegeFootballData request limit reached (429). Wait before trying again.")
+        if not response.ok:
+            raise CFBDAPIError(
+                f"CollegeFootballData returned HTTP {response.status_code} for week {week}: "
+                f"{response.text[:250]}"
+            )
+
+        try:
+            week_games = response.json()
+        except ValueError as exc:
+            raise CFBDAPIError(
+                f"CollegeFootballData returned an unreadable response for week {week}."
+            ) from exc
+
+        for game in week_games:
+            game_id = game.get("id")
+            if game_id is None or game_id not in seen_game_ids:
+                all_games.append(game)
+                if game_id is not None:
+                    seen_game_ids.add(game_id)
+
+    games = all_games
 
     try:
         games = response.json()

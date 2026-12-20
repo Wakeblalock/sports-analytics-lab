@@ -13,14 +13,23 @@ class CFBDAPIError(RuntimeError):
 
 def _api_key():
     try:
-        key = st.secrets.get("CFBD_API_KEY", "")
-    except Exception:
-        key = ""
-    if not key:
+        key = st.secrets["CFBD_API_KEY"]
+    except KeyError as exc:
         raise CFBDAPIError(
-            "CFBD_API_KEY is missing. Add it under Streamlit → Manage app → Settings → Secrets."
+            "The app cannot find a secret named CFBD_API_KEY. Check the exact key name "
+            "under Streamlit → Manage app → Settings → Secrets, then save and reboot."
+        ) from exc
+    except Exception as exc:
+        raise CFBDAPIError(
+            f"Streamlit could not read its Secrets settings ({type(exc).__name__}: {exc}). "
+            "Check the Secrets editor for a formatting or TOML error."
+        ) from exc
+
+    if not str(key).strip():
+        raise CFBDAPIError(
+            "CFBD_API_KEY exists in Secrets but its value is empty. Add the API key between quotes."
         )
-    return key
+    return str(key).strip()
 
 
 @st.cache_data(ttl=3600, show_spinner="Loading college football statistics…")

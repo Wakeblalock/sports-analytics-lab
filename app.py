@@ -108,7 +108,8 @@ comparison = pd.DataFrame({
     "Projected": [away_projection["passing"], away_projection["rushing"], home_projection["passing"], home_projection["rushing"]],
 })
 st.dataframe(comparison.round(1), use_container_width=True, hide_index=True)
-st.bar_chart(comparison.set_index(["Team", "Stat"]), use_container_width=True)
+chart_data = comparison.pivot(index="Team", columns="Stat", values="Projected")
+st.bar_chart(chart_data, use_container_width=True)
 
 st.subheader("How the model works")
 st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")

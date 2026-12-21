@@ -86,18 +86,22 @@ def load_team_averages(year: int) -> dict:
         stats = {item.get("category"): item.get("stat") for item in team_record.get("stats", [])}
         passing = _number(stats.get("netPassingYards", stats.get("passingYards")))
         rushing = _number(stats.get("rushingYards"))
-        return passing, rushing
+        pass_attempts = _number(stats.get("passAttempts"))
+        rush_attempts = _number(stats.get("rushingAttempts"))
+        reported_plays = _number(stats.get("totalPlays"))
+        plays = reported_plays if reported_plays > 0 else pass_attempts + rush_attempts
+        return passing, rushing, pass_attempts, rush_attempts, plays
 
     for game in all_games:
         teams = game.get("teams", [])
         if len(teams) != 2:
             continue
         first, second = teams
-        first_pass, first_rush = game_yards(first)
-        second_pass, second_rush = game_yards(second)
-        for offense, opponent, pass_yards, rush_yards, opp_pass, opp_rush in [
-            (first, second, first_pass, first_rush, second_pass, second_rush),
-            (second, first, second_pass, second_rush, first_pass, first_rush),
+        first_pass, first_rush, first_pa, first_ra, first_plays = game_yards(first)
+        second_pass, second_rush, second_pa, second_ra, second_plays = game_yards(second)
+        for offense, opponent, pass_yards, rush_yards, opp_pass, opp_rush, pass_attempts, rush_attempts, plays_for, plays_against in [
+            (first, second, first_pass, first_rush, second_pass, second_rush, first_pa, first_ra, first_plays, second_plays),
+            (second, first, second_pass, second_rush, first_pass, first_rush, second_pa, second_ra, second_plays, first_plays),
         ]:
             name = offense.get("team")
             opponent_name = opponent.get("team")
@@ -108,6 +112,10 @@ def load_team_averages(year: int) -> dict:
             row["off_rush"] += rush_yards
             row["def_pass_allowed"] += opp_pass
             row["def_rush_allowed"] += opp_rush
+            row["plays_for"] += plays_for
+            row["plays_against"] += plays_against
+            row["pass_attempts"] += pass_attempts
+            row["rush_attempts"] += rush_attempts
             row["games"] += 1
             row["game_rows"].append({
                 "week": game.get("week", 0) or 0,
@@ -116,6 +124,9 @@ def load_team_averages(year: int) -> dict:
                 "off_rush": rush_yards,
                 "def_pass_allowed": opp_pass,
                 "def_rush_allowed": opp_rush,
+                "plays_for": plays_for,
+                "pass_attempts": pass_attempts,
+                "rush_attempts": rush_attempts,
             })
 
     stat_keys = ("off_pass", "off_rush", "def_pass_allowed", "def_rush_allowed")
@@ -125,9 +136,16 @@ def load_team_averages(year: int) -> dict:
             continue
         result[team] = {key: round(values[key] / values["games"], 2) for key in stat_keys}
         result[team]["games_played"] = values["games"]
+        for key in ("plays_for", "plays_against", "pass_attempts", "rush_attempts"):
+            result[team][f"{key}_per_game"] = round(values[key] / values["games"], 2)
         ordered_games = sorted(values["game_rows"], key=lambda row: row["week"])
         recent_games = ordered_games[-5:]
         result[team]["recent_games"] = len(recent_games)
+        for key in ("plays_for", "pass_attempts", "rush_attempts"):
+            recent_values = sorted(row[key] for row in recent_games)
+            middle = len(recent_values) // 2
+            median = recent_values[middle] if len(recent_values) % 2 else (recent_values[middle - 1] + recent_values[middle]) / 2
+            result[team][f"recent_{key}_per_game"] = round(median, 2)
         for key in stat_keys:
             recent_values = sorted(row[key] for row in recent_games)
             middle = len(recent_values) // 2

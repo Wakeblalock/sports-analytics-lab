@@ -80,6 +80,16 @@ else:
     else:
         st.info("Sample-data mode is enabled. These teams and figures are fictional examples.")
 
+st.sidebar.header("Display preferences")
+display_mode = st.sidebar.radio(
+    "Information density",
+    ["Essentials", "Standard", "Advanced"],
+    index=1,
+    help="Essentials keeps the main projections prominent. Standard adds supporting comparisons. Advanced exposes fuller diagnostics and model details.",
+)
+show_diagnostics = display_mode in ("Standard", "Advanced")
+show_advanced = display_mode == "Advanced"
+
 st.sidebar.header("Model settings")
 st.sidebar.write("Edit the team inputs below. Projections update automatically.")
 st.sidebar.subheader("National benchmarks")
@@ -179,33 +189,34 @@ for col, team_name in zip(edit_cols, [away_name, home_name]):
                 key=f"{season}_{team_name}_{input_window}_{key}"
             )
 
-if team_data:
-    st.subheader("Pace and play volume")
-    st.caption(
-        "Play counts are reported separately from yardage projections in V0.7. "
-        "Recent figures are the median across each team's latest five returned games. "
-        "Pace does not yet change projected yards."
-    )
-    pace_rows = []
-    for team_name in (away_name, home_name):
-        values = source_data[team_name]
-        plays = values.get("plays_for_per_game", 0.0)
-        if plays > 0:
-            pace_rows.append({
-                "Team": team_name,
-                "Plays/game": plays,
-                "Last 5 plays · median": values.get("recent_plays_for_per_game", 0.0),
-                "Pass attempts/game": values.get("pass_attempts_per_game", 0.0),
-                "Rush attempts/game": values.get("rush_attempts_per_game", 0.0),
-            })
-    if pace_rows:
-        st.dataframe(pd.DataFrame(pace_rows).round(1), use_container_width=True, hide_index=True)
-    else:
-        st.info(
-            "Play-volume fields were not available in the returned CFBD game statistics "
-            "for these teams. Yardage projections are unaffected."
+if team_data and show_advanced:
+    if team_data:
+        st.subheader("Pace and play volume")
+        st.caption(
+            "Play counts are reported separately from yardage projections in V0.7. "
+            "Recent figures are the median across each team's latest five returned games. "
+            "Pace does not yet change projected yards."
         )
-
+        pace_rows = []
+        for team_name in (away_name, home_name):
+            values = source_data[team_name]
+            plays = values.get("plays_for_per_game", 0.0)
+            if plays > 0:
+                pace_rows.append({
+                    "Team": team_name,
+                    "Plays/game": plays,
+                    "Last 5 plays · median": values.get("recent_plays_for_per_game", 0.0),
+                    "Pass attempts/game": values.get("pass_attempts_per_game", 0.0),
+                    "Rush attempts/game": values.get("rush_attempts_per_game", 0.0),
+                })
+        if pace_rows:
+            st.dataframe(pd.DataFrame(pace_rows).round(1), use_container_width=True, hide_index=True)
+        else:
+            st.info(
+                "Play-volume fields were not available in the returned CFBD game statistics "
+                "for these teams. Yardage projections are unaffected."
+            )
+    
 away = edited[away_name]
 home = edited[home_name]
 away_projection = project_yards(
@@ -321,16 +332,17 @@ for label, away_value, home_value in advantage_rows:
     right.caption(f"{home_name}: {home_value:.1f} yds")
     st.markdown("<div style='height:5px'></div>", unsafe_allow_html=True)
 
-st.subheader("Projection comparison")
-comparison = pd.DataFrame({
-    "Team": [away_name, away_name, home_name, home_name],
-    "Stat": ["Passing", "Rushing", "Passing", "Rushing"],
-    "Projected": [away_adjusted["passing"], away_adjusted["rushing"], home_adjusted["passing"], home_adjusted["rushing"]],
-})
-st.dataframe(comparison.round(1), use_container_width=True, hide_index=True)
-chart_data = comparison.pivot(index="Team", columns="Stat", values="Projected")
-st.bar_chart(chart_data, use_container_width=True)
-
+if show_diagnostics:
+    st.subheader("Projection comparison")
+    comparison = pd.DataFrame({
+        "Team": [away_name, away_name, home_name, home_name],
+        "Stat": ["Passing", "Rushing", "Passing", "Rushing"],
+        "Projected": [away_adjusted["passing"], away_adjusted["rushing"], home_adjusted["passing"], home_adjusted["rushing"]],
+    })
+    st.dataframe(comparison.round(1), use_container_width=True, hide_index=True)
+    chart_data = comparison.pivot(index="Team", columns="Stat", values="Projected")
+    st.bar_chart(chart_data, use_container_width=True)
+    
 st.subheader("Historical prediction log")
 st.caption(
     "Save a snapshot before kickoff, then enter the actual passing and rushing yards after the game. "
@@ -470,6 +482,7 @@ st.caption(
     "a hosted database can replace this in a later release."
 )
 
-st.subheader("How the model works")
+if show_advanced:
+    st.subheader("How the model works")
 st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")
 st.caption("Passing and rushing are first projected from team and opponent yardage, then adjusted for the expected lead/trail game script. The adjustment shifts projected yards between passing and rushing while preserving each team's combined yardage; it is a transparent heuristic, not a fitted play-by-play model. The manually entered game total provides scoring context but does not independently alter yardage. Automatic sportsbook-line retrieval, pace-based yardage adjustments, injuries, and weather are not yet included.")

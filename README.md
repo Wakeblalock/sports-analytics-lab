@@ -18,6 +18,22 @@ A browser-based Streamlit prototype for college football team yardage projection
 - Editable model inputs, national benchmarks, matchup projections, and charts.
 - Sample-data fallback when live data is disabled or unavailable.
 
+## Provider-independent data architecture
+
+The Streamlit dashboard imports football data through `data_provider.py`, not directly from a vendor client. This interface is responsible for selecting an adapter and returning normalized team and schedule records. The current adapter delegates to `cfbd_api.py`.
+
+- `data_provider.py` — stable application-facing provider interface and normalized data contract.
+- `cfbd_api.py` — current CollegeFootballData-specific implementation.
+- `app.py` — consumes the provider interface; it should not need vendor-specific changes when another compatible adapter is added.
+
+To configure the current provider, the optional Streamlit secret is:
+
+```toml
+FOOTBALL_DATA_PROVIDER = "cfbd"
+```
+
+If omitted, `cfbd` is the default. A future provider can be added as another adapter in `data_provider.py` (or a separate provider module) by mapping its fields into the same normalized schema. Switching providers may still require mapping differences in team IDs, stat definitions, historical coverage, and authentication. The interface reduces coupling; it does not guarantee every provider offers identical data.
+
 ## Streamlit deployment
 
 1. Deploy this repository from Streamlit Community Cloud using branch `main` and main file `app.py`.
@@ -71,6 +87,7 @@ Passing and rushing are projected separately and summed for total projected offe
 ## Files
 
 - `app.py` — Streamlit interface.
+- `data_provider.py` — provider-independent data interface.
 - `cfbd_api.py` — CFBD API client and team-stat aggregation.
 - `calculations.py` — projection functions.
 - `sample_data.py` — illustrative fallback data.

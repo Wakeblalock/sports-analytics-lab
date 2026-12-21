@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from calculations import apply_game_script, project_yards
-from cfbd_api import CFBDAPIError, load_game_schedule, load_team_averages
+from data_provider import CFBDAPIError, get_schedule, get_team_data
 from sample_data import NATIONAL_BENCHMARKS, TEAM_STATS, SAMPLE_MATCHUP
 
 st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", layout="wide")
@@ -13,6 +13,7 @@ st.title("🏈 College Football Yardage Lab")
 st.caption("V0.8 · Live data · Pace, game context and yardage projections")
 
 st.sidebar.header("Data source")
+st.sidebar.caption("Provider interface: configured independently from the projection engine.")
 season = st.sidebar.selectbox("Season", [2026, 2025, 2024], index=0)
 use_live = st.sidebar.toggle("Use CollegeFootballData live data", value=True)
 st.sidebar.caption("Live data requires CFBD_API_KEY in Streamlit App Settings → Secrets.")
@@ -21,7 +22,7 @@ team_data = None
 data_error = None
 if use_live:
     try:
-        team_data = load_team_averages(season)
+        team_data = get_team_data(season)
         if not team_data:
             data_error = f"No team game statistics were returned for {season}."
     except CFBDAPIError as exc:
@@ -65,7 +66,7 @@ with c2:
 if team_data:
     st.subheader("Game context")
     try:
-        schedule = load_game_schedule(season)
+        schedule = get_schedule(season)
         matching_games = [
             game for game in schedule
             if game.get("homeTeam") == home_name and game.get("awayTeam") == away_name

@@ -174,6 +174,38 @@ def load_team_averages(year: int) -> dict:
     return result
 
 
+@st.cache_data(ttl=3600, show_spinner="Loading game schedule…")
+def load_game_schedule(year: int) -> list:
+    """Return the selected season's FBS schedule from CFBD."""
+    headers = {"Authorization": f"Bearer {_api_key()}", "Accept": "application/json"}
+    try:
+        response = requests.get(
+            f"{BASE_URL}/games",
+            headers=headers,
+            params={"year": year, "seasonType": "both", "classification": "fbs"},
+            timeout=30,
+        )
+    except requests.RequestException as exc:
+        raise CFBDAPIError(f"Could not load the game schedule: {exc}") from exc
+
+    if response.status_code == 401:
+        raise CFBDAPIError("CollegeFootballData rejected the API key while loading the schedule (401).")
+    if response.status_code == 403:
+        raise CFBDAPIError("CollegeFootballData denied schedule access (403).")
+    if response.status_code == 429:
+        raise CFBDAPIError("CollegeFootballData request limit reached while loading the schedule (429).")
+    if not response.ok:
+        raise CFBDAPIError(
+            f"CollegeFootballData returned HTTP {response.status_code} for the schedule: "
+            f"{response.text[:250]}"
+        )
+    try:
+        games = response.json()
+    except ValueError as exc:
+        raise CFBDAPIError("CollegeFootballData returned an unreadable schedule response.") from exc
+    return games if isinstance(games, list) else []
+
+
 def _number(value):
     try:
         return float(value)

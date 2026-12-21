@@ -2,11 +2,13 @@
 
 A browser-based Streamlit prototype for college football team yardage projections.
 
-## V0.2 features
+## V0.4 features
 
 - Optional live CollegeFootballData (CFBD) integration.
 - Season selector and FBS team matchup selection.
 - Passing and rushing offensive averages plus opponent yards allowed, calculated from CFBD game box scores.
+- Recent five-game medians to reduce the effect of outlier performances.
+- Initial opponent-strength normalization using the season averages of each team's opponents.
 - Editable model inputs, national benchmarks, matchup projections, and charts.
 - Sample-data fallback when live data is disabled or unavailable.
 
@@ -53,7 +55,8 @@ Passing and rushing are projected separately and summed for total projected offe
 - Live inputs are derived from team box-score statistics returned by CFBD's `GET /games/teams` endpoint for the selected season and FBS classification.
 - The app computes per-game averages from games returned by the API. Teams with no returned game records are not listed.
 - National benchmarks remain editable prototype defaults (225 passing yards/game and 150 rushing yards/game); they are not automatically calculated from the live season yet.
-- This is a baseline model. It does not yet adjust for pace, injuries, weather, game script, or opponent schedule strength.
+- Opponent-strength normalization is an initial schedule adjustment based on opponents' season offensive and defensive yardage averages; it is not a full opponent-adjusted efficiency or play-by-play model.
+- This is still a baseline model. It does not yet adjust for pace, injuries, weather, or game script.
 - Sample team values are fictional and used only when live mode is turned off or unavailable.
 
 ## Files

@@ -15,19 +15,24 @@ st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", 
 # First visual pass: dark, high-contrast dashboard styling that stays responsive on iPad.
 st.markdown("""
 <style>
-.stApp { background: linear-gradient(145deg, #0b1220 0%, #111c2e 55%, #0b1422 100%); color: #edf3fb; }
-.block-container { padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1500px; }
-[data-testid="stSidebar"] { background: #0a101c; border-right: 1px solid #26364d; }
-h1, h2, h3 { color: #f3f7fc !important; letter-spacing: -0.025em; }
-p, label, .stCaption { color: #b9c7d8; }
-[data-testid="stMetric"] { background: linear-gradient(145deg, #17263a, #111d2e); border: 1px solid #2b405b; padding: 16px 18px; border-radius: 14px; }
-[data-testid="stMetricLabel"] { color: #9fb2c9 !important; }
-[data-testid="stMetricValue"] { color: #f5f9ff !important; }
-div[data-testid="stDataFrame"] { border: 1px solid #293c55; border-radius: 12px; overflow: hidden; }
-.stButton > button, .stDownloadButton > button { border-radius: 10px; border: 1px solid #42648a; font-weight: 650; min-height: 2.7rem; }
-.stButton > button[kind="primary"] { background: #1f6f59; border-color: #2a9877; color: white; }
-[data-testid="stVerticalBlockBorderWrapper"] { border-color: #2b405b; border-radius: 14px; }
-hr { border-color: #293b52; }
+.stApp { background: #101112; color: #eeeeef; }
+.block-container { padding-top: 1.25rem; padding-bottom: 3rem; max-width: 1500px; }
+[data-testid="stSidebar"] { background: #141516; border-right: 1px solid #303234; }
+h1, h2, h3 { color: #f4f4f5 !important; letter-spacing: -0.025em; }
+h2 { margin-top: 1.4rem; }
+p, label, .stCaption { color: #b8b9bb; }
+[data-testid="stMetric"] { background: #191a1b; border: 1px solid #343638; padding: 15px 16px; border-radius: 11px; }
+[data-testid="stMetricLabel"] { color: #a5a6a8 !important; }
+[data-testid="stMetricValue"] { color: #f5f5f5 !important; font-weight: 650; }
+[data-testid="stMetricDelta"] { font-size: .82rem; }
+div[data-testid="stDataFrame"] { border: 1px solid #343638; border-radius: 10px; overflow: hidden; }
+.stButton > button, .stDownloadButton > button { border-radius: 8px; border: 1px solid #454749; background: #1b1c1d; color: #eeeeef; font-weight: 600; min-height: 2.65rem; }
+.stButton > button:hover, .stDownloadButton > button:hover { border-color: #77797c; color: #ffffff; }
+.stButton > button[kind="primary"] { background: #23866b; border-color: #2caa87; color: white; }
+[data-testid="stVerticalBlockBorderWrapper"] { background: #151617; border-color: #36383a; border-radius: 11px; }
+[data-baseweb="select"] > div, [data-baseweb="input"] > div { background: #1a1b1c; border-color: #424446; }
+hr { border-color: #303234; }
+small, .stCaption { color: #929497 !important; }
 </style>
 <div style="background:linear-gradient(110deg,#162b43,#102034 62%,#173a3b); border:1px solid #31506a; border-radius:18px; padding:24px 26px; margin:0 0 22px 0;">
   <div style="font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#8fb8ca; font-weight:700;">Football analytics workspace · V1.0 visual preview</div>

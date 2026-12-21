@@ -2,7 +2,7 @@
 
 A browser-based Streamlit prototype for college football team yardage projections.
 
-## V0.6 features
+## V0.7 features
 
 - Optional live CollegeFootballData (CFBD) integration.
 - Season selector and FBS team matchup selection.
@@ -11,6 +11,8 @@ A browser-based Streamlit prototype for college football team yardage projection
 - Initial opponent-strength normalization using the season averages of each team's opponents.
 - Manual projected home-team margin and game-total inputs, with an adjustable game-script pass/rush mix heuristic.
 - Side-by-side baseline and game-script-adjusted yardage projections.
+- Pace and play-volume context: plays per game, recent five-game median plays, passing attempts, and rushing attempts when available from CFBD.
+- Play-volume metrics are displayed as context only; they do not yet modify yardage projections.
 - Game-script adjustment redistributes projected yards between passing and rushing while preserving each team's combined yardage.
 - Editable model inputs, national benchmarks, matchup projections, and charts.
 - Sample-data fallback when live data is disabled or unavailable.
@@ -62,7 +64,7 @@ Passing and rushing are projected separately and summed for total projected offe
 - Game-script adjustments are a transparent heuristic: the expected trailing team receives a passing-volume nudge and the expected leading team receives a rushing-volume nudge. The adjustment preserves combined projected yardage. Sensitivity is capped and adjustable; this is not yet calibrated against play-by-play data.
 - A future model-validation phase is planned for historical projection accuracy and consistency ratings. It will require saved pregame predictions, actual game results, and documented treatment of injuries and other availability information; those ratings are not implemented yet.
 - The manually entered game total is used to display an implied score and does not independently change yardage.
-- Automatic sportsbook-line retrieval, pace, injuries, and weather are not yet included.
+- Pace-based yardage adjustments, automatic sportsbook-line retrieval, injuries, and weather are not yet included.
 - Sample team values are fictional and used only when live mode is turned off or unavailable.
 
 ## Files

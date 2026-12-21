@@ -23,28 +23,35 @@ def project_yards(
     return {"passing": passing, "rushing": rushing, "total": passing + rushing}
 
 
-
 def apply_game_script(
     projection: dict[str, float],
     team_projected_margin: float,
     sensitivity: float = 0.08,
 ) -> dict[str, float]:
-    """Apply a transparent, capped pass/rush mix adjustment for expected game script.
+    """Redistribute projected yards between passing and rushing by game script.
 
     Positive margin means the team is expected to lead; negative means it is
-    expected to trail. This is a tunable heuristic, not a fitted prediction.
+    expected to trail. The adjustment preserves the team's original combined
+    yardage projection. Sensitivity is a heuristic, not a fitted prediction.
     """
     if not 0 <= sensitivity <= 0.20:
         raise ValueError("Game-script sensitivity must be between 0 and 0.20.")
+
+    passing_base = max(0.0, float(projection["passing"]))
+    rushing_base = max(0.0, float(projection["rushing"]))
+    total_base = passing_base + rushing_base
     margin_scale = max(-1.0, min(1.0, team_projected_margin / 21.0))
-    pass_factor = 1.0 - (margin_scale * sensitivity)
-    rush_factor = 1.0 + (margin_scale * sensitivity)
-    passing = projection["passing"] * pass_factor
-    rushing = projection["rushing"] * rush_factor
+
+    # Shift a bounded share of total yards from one category to the other.
+    # A trailing team shifts toward passing; a leading team shifts toward rushing.
+    shift = total_base * sensitivity * margin_scale
+    passing = min(total_base, max(0.0, passing_base - shift))
+    rushing = total_base - passing
+
     return {
         "passing": passing,
         "rushing": rushing,
-        "total": passing + rushing,
-        "pass_adjustment": passing - projection["passing"],
-        "rush_adjustment": rushing - projection["rushing"],
+        "total": total_base,
+        "pass_adjustment": passing - passing_base,
+        "rush_adjustment": rushing - rushing_base,
     }

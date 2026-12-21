@@ -143,8 +143,8 @@ st.caption("The projected margin controls the pass/rush mix: the trailing team g
 
 st.subheader("Projected matchup")
 summary = pd.DataFrame([
-    {"Team": away_name, "Passing projection": away_projection["passing"], "Rushing projection": away_projection["rushing"], "Total projection": away_projection["total"], "Opponent pass yards allowed": home["def_pass_allowed"], "Opponent rush yards allowed": home["def_rush_allowed"]},
-    {"Team": home_name, "Passing projection": home_projection["passing"], "Rushing projection": home_projection["rushing"], "Total projection": home_projection["total"], "Opponent pass yards allowed": away["def_pass_allowed"], "Opponent rush yards allowed": away["def_rush_allowed"]},
+    {"Team": away_name, "Baseline passing": away_projection["passing"], "Adjusted passing": away_adjusted["passing"], "Baseline rushing": away_projection["rushing"], "Adjusted rushing": away_adjusted["rushing"], "Adjusted total": away_adjusted["total"]},
+    {"Team": home_name, "Baseline passing": home_projection["passing"], "Adjusted passing": home_adjusted["passing"], "Baseline rushing": home_projection["rushing"], "Adjusted rushing": home_adjusted["rushing"], "Adjusted total": home_adjusted["total"]},
 ])
 st.dataframe(summary.round(1), use_container_width=True, hide_index=True)
 

@@ -7,7 +7,7 @@ from sample_data import NATIONAL_BENCHMARKS, TEAM_STATS, SAMPLE_MATCHUP
 
 st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", layout="wide")
 st.title("🏈 College Football Yardage Lab")
-st.caption("V0.5 · Live data · Opponent adjustments and game-script modeling")
+st.caption("V0.6 · Live data · Opponent adjustments and yardage-conserving game script")
 
 st.sidebar.header("Data source")
 season = st.sidebar.selectbox("Season", [2026, 2025, 2024], index=0)
@@ -139,7 +139,7 @@ st.markdown(
     f"**Implied score:** {away_name} {away_expected_points:.1f} · "
     f"{home_name} {home_expected_points:.1f}"
 )
-st.caption("The projected margin controls the pass/rush mix: the trailing team gets a passing-volume nudge, while the leading team gets a rushing-volume nudge. The game total is displayed as scoring context; it does not independently change yardage.")
+st.caption("The projected margin redistributes a small amount of projected yardage between passing and rushing: the trailing team gets a passing nudge, while the leading team gets a rushing nudge. Combined projected yards are held constant. The game total is displayed as scoring context; it does not independently change yardage.")
 
 st.subheader("Projected matchup")
 summary = pd.DataFrame([
@@ -165,4 +165,4 @@ st.bar_chart(chart_data, use_container_width=True)
 
 st.subheader("How the model works")
 st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")
-st.caption("Passing and rushing are first projected from team and opponent yardage, then adjusted for the expected lead/trail game script. The adjustment shifts volume between passing and rushing; it is a transparent heuristic, not a fitted play-by-play model. The manually entered game total provides scoring context but does not independently alter yardage. Automatic sportsbook-line retrieval, pace, injuries, and weather are not yet included.")
+st.caption("Passing and rushing are first projected from team and opponent yardage, then adjusted for the expected lead/trail game script. The adjustment shifts projected yards between passing and rushing while preserving each team's combined yardage; it is a transparent heuristic, not a fitted play-by-play model. The manually entered game total provides scoring context but does not independently alter yardage. Automatic sportsbook-line retrieval, pace, injuries, and weather are not yet included.")

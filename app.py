@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -6,11 +7,12 @@ import streamlit as st
 
 from calculations import apply_game_script, project_yards
 from data_provider import CFBDAPIError, get_schedule, get_team_data
+from history_store import empty_history, history_from_csv, history_to_csv, merge_history, normalize_history
 from sample_data import NATIONAL_BENCHMARKS, TEAM_STATS, SAMPLE_MATCHUP
 
 st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", layout="wide")
 st.title("🏈 College Football Yardage Lab")
-st.caption("V0.8 · Live data · Pace, game context and yardage projections")
+st.caption("V0.9 · Live data · Pace, game context and historical prediction tracking")
 
 st.sidebar.header("Data source")
 st.sidebar.caption("Provider interface: configured independently from the projection engine.")
@@ -236,6 +238,145 @@ comparison = pd.DataFrame({
 st.dataframe(comparison.round(1), use_container_width=True, hide_index=True)
 chart_data = comparison.pivot(index="Team", columns="Stat", values="Projected")
 st.bar_chart(chart_data, use_container_width=True)
+
+st.subheader("Historical prediction log")
+st.caption(
+    "Save a snapshot before kickoff, then enter the actual passing and rushing yards after the game. "
+    "Export your CSV regularly: session history is temporary until you download it."
+)
+
+if "prediction_history" not in st.session_state:
+    st.session_state.prediction_history = empty_history()
+
+if st.button("Save this pregame prediction", type="primary"):
+    created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    record = {
+        "prediction_id": str(uuid4()),
+        "created_at_utc": created_at,
+        "season": season,
+        "away_team": away_name,
+        "home_team": home_name,
+        "input_window": input_window,
+        "data_provider": "CFBD" if team_data else "Sample data",
+        "model_version": "V0.9",
+        "away_projected_pass": round(away_adjusted["passing"], 2),
+        "away_projected_rush": round(away_adjusted["rushing"], 2),
+        "away_projected_total": round(away_adjusted["total"], 2),
+        "home_projected_pass": round(home_adjusted["passing"], 2),
+        "home_projected_rush": round(home_adjusted["rushing"], 2),
+        "home_projected_total": round(home_adjusted["total"], 2),
+        "projected_home_margin": round(home_margin, 2),
+        "projected_game_total": round(game_total, 2),
+        "actual_away_pass": pd.NA,
+        "actual_away_rush": pd.NA,
+        "actual_home_pass": pd.NA,
+        "actual_home_rush": pd.NA,
+        "result_entered_at_utc": pd.NA,
+        "notes": "",
+    }
+    st.session_state.prediction_history = merge_history(
+        st.session_state.prediction_history,
+        pd.DataFrame([record]),
+    )
+    st.success("Pregame prediction saved to this session. Download the CSV to keep it permanently.")
+
+history = normalize_history(st.session_state.prediction_history)
+st.session_state.prediction_history = history
+
+if not history.empty:
+    st.markdown("**Saved predictions**")
+    display = history[[
+        "created_at_utc", "season", "away_team", "home_team",
+        "away_projected_total", "home_projected_total",
+        "actual_away_pass", "actual_away_rush",
+        "actual_home_pass", "actual_home_rush",
+    ]].copy()
+    display = display.rename(columns={
+        "created_at_utc": "Saved (UTC)",
+        "season": "Season",
+        "away_team": "Away",
+        "home_team": "Home",
+        "away_projected_total": "Away projected total",
+        "home_projected_total": "Home projected total",
+        "actual_away_pass": "Away actual pass",
+        "actual_away_rush": "Away actual rush",
+        "actual_home_pass": "Home actual pass",
+        "actual_home_rush": "Home actual rush",
+    })
+    st.dataframe(display, use_container_width=True, hide_index=True)
+
+    st.markdown("**Enter a game's actual results**")
+    record_ids = history["prediction_id"].astype(str).tolist()
+    def record_label(record_id):
+        row = history.loc[history["prediction_id"].astype(str) == record_id].iloc[0]
+        return f"{row['away_team']} at {row['home_team']} · {row['season']} · {str(row['created_at_utc'])[:10]}"
+    selected_id = st.selectbox("Select saved matchup", record_ids, format_func=record_label)
+    selected_row = history.loc[history["prediction_id"].astype(str) == selected_id].iloc[0]
+    result_cols = st.columns(4)
+    actual_values = {}
+    for col, field, label in [
+        (result_cols[0], "actual_away_pass", f"{selected_row['away_team']} passing"),
+        (result_cols[1], "actual_away_rush", f"{selected_row['away_team']} rushing"),
+        (result_cols[2], "actual_home_pass", f"{selected_row['home_team']} passing"),
+        (result_cols[3], "actual_home_rush", f"{selected_row['home_team']} rushing"),
+    ]:
+        with col:
+            existing_value = selected_row[field]
+            default_value = 0.0 if pd.isna(existing_value) else float(existing_value)
+            actual_values[field] = st.number_input(
+                label, min_value=0.0, max_value=1500.0,
+                value=default_value, step=1.0, key=f"result_{selected_id}_{field}",
+            )
+    result_note = st.text_input(
+        "Result notes (optional)",
+        value="" if pd.isna(selected_row["notes"]) else str(selected_row["notes"]),
+        key=f"result_note_{selected_id}",
+    )
+    if st.button("Save actual game results"):
+        updated_history = history.copy()
+        mask = updated_history["prediction_id"].astype(str) == selected_id
+        for field, value in actual_values.items():
+            updated_history.loc[mask, field] = value
+        updated_history.loc[mask, "result_entered_at_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        updated_history.loc[mask, "notes"] = result_note
+        st.session_state.prediction_history = normalize_history(updated_history)
+        st.success("Actual results saved in this session. Export the updated CSV to preserve them.")
+
+else:
+    st.info("No predictions saved yet. Save a pregame prediction to start your history.")
+
+st.markdown("**Export or restore your history**")
+export_col, import_col = st.columns(2)
+with export_col:
+    st.download_button(
+        "Download history CSV",
+        data=history_to_csv(st.session_state.prediction_history),
+        file_name="yardage_lab_prediction_history.csv",
+        mime="text/csv",
+        use_container_width=True,
+        disabled=st.session_state.prediction_history.empty,
+    )
+with import_col:
+    uploaded_history = st.file_uploader(
+        "Import a previous history CSV",
+        type=["csv"],
+        key="history_csv_upload",
+    )
+    if uploaded_history is not None:
+        try:
+            imported = history_from_csv(uploaded_history.getvalue())
+            st.session_state.prediction_history = merge_history(
+                st.session_state.prediction_history, imported
+            )
+            st.success(f"Imported/merged {len(imported)} prediction records. Download the merged file to keep it.")
+        except ValueError as exc:
+            st.error(str(exc))
+
+st.caption(
+    "Storage note: this first release keeps records in the active app session. "
+    "Streamlit Cloud may discard session data when the app restarts. CSV export/import is the durable backup; "
+    "a hosted database can replace this in a later release."
+)
 
 st.subheader("How the model works")
 st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")

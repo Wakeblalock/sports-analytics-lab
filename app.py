@@ -263,6 +263,47 @@ with home_card:
 
 st.metric("Combined projected yardage", f'{away_adjusted["total"] + home_adjusted["total"]:.1f} yds')
 
+st.subheader("Matchup advantage")
+st.caption(
+    "A first-pass comparison of projected yardage. The larger projection is shown as the statistical advantage; "
+    "this is not yet a betting edge or a probability of winning."
+)
+
+advantage_rows = [
+    ("Passing yards", away_adjusted["passing"], home_adjusted["passing"]),
+    ("Rushing yards", away_adjusted["rushing"], home_adjusted["rushing"]),
+    ("Total yards", away_adjusted["total"], home_adjusted["total"]),
+]
+for label, away_value, home_value in advantage_rows:
+    difference = away_value - home_value
+    magnitude = abs(difference)
+    if magnitude < 1.0:
+        leader_text = "Essentially even"
+        away_share = 50.0
+    elif difference > 0:
+        leader_text = f"{away_name} +{magnitude:.1f} yards"
+        away_share = 50.0 + min(50.0, magnitude / max(away_value + home_value, 1.0) * 100.0)
+    else:
+        leader_text = f"{home_name} +{magnitude:.1f} yards"
+        away_share = 50.0 - min(50.0, magnitude / max(away_value + home_value, 1.0) * 100.0)
+    away_share = max(0.0, min(100.0, away_share))
+    st.markdown(f"**{label}** · {leader_text}")
+    st.markdown(
+        f"""
+        <div style="position:relative;height:13px;border-radius:999px;overflow:hidden;
+                    background:linear-gradient(90deg,#20a36b 0%,#a8b65b 40%,#d6a04e 60%,#d65b57 100%);
+                    border:1px solid rgba(255,255,255,.18);margin:5px 0 5px 0;">
+          <div style="position:absolute;left:calc({away_share:.1f}% - 2px);top:-3px;
+                      height:19px;width:4px;border-radius:4px;background:#f7fbff;
+                      box-shadow:0 0 5px rgba(0,0,0,.8);"></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    left, right = st.columns(2)
+    left.caption(f"{away_name}: {away_value:.1f} yds")
+    right.caption(f"{home_name}: {home_value:.1f} yds")
+
 st.subheader("Projection comparison")
 comparison = pd.DataFrame({
     "Team": [away_name, away_name, home_name, home_name],

@@ -14,8 +14,6 @@ class CFBDAPIError(RuntimeError):
 def _api_key():
     """Read the configured CFBD key and report configuration errors safely."""
     try:
-        # Streamlit's secrets object is mapping-like; enumerate keys first so
-        # the lookup uses the exact key exposed by the running app.
         matching_name = next(
             (name for name in st.secrets.keys() if str(name).strip() == "CFBD_API_KEY"),
             None,
@@ -36,28 +34,19 @@ def _api_key():
         ) from exc
 
     if key is None or not str(key).strip():
-        raise CFBDAPIError(
-            "CFBD_API_KEY is present but its value is empty. Add the key between quotes."
-        )
+        raise CFBDAPIError("CFBD_API_KEY is present but its value is empty. Add the key between quotes.")
     return str(key).strip()
 
 
 @st.cache_data(ttl=3600, show_spinner="Loading college football statistics…")
 def load_team_averages(year: int) -> dict:
-    """Return per-game offensive and opponent-allowed yardage averages by team."""
+    """Return season averages, recent medians, and opponent-adjusted inputs."""
     headers = {"Authorization": f"Bearer {_api_key()}", "Accept": "application/json"}
     all_games = []
     seen_game_ids = set()
 
-    # CFBD requires a week, team, or conference selector for /games/teams.
-    # Pull each FBS week and deduplicate games in case season types overlap.
     for week in range(1, 17):
-        params = {
-            "year": year,
-            "week": week,
-            "seasonType": "both",
-            "classification": "fbs",
-        }
+        params = {"year": year, "week": week, "seasonType": "both", "classification": "fbs"}
         try:
             response = requests.get(
                 f"{BASE_URL}/games/teams", headers=headers, params=params, timeout=30
@@ -76,13 +65,10 @@ def load_team_averages(year: int) -> dict:
                 f"CollegeFootballData returned HTTP {response.status_code} for week {week}: "
                 f"{response.text[:250]}"
             )
-
         try:
             week_games = response.json()
         except ValueError as exc:
-            raise CFBDAPIError(
-                f"CollegeFootballData returned an unreadable response for week {week}."
-            ) from exc
+            raise CFBDAPIError(f"CollegeFootballData returned an unreadable response for week {week}.") from exc
 
         for game in week_games:
             game_id = game.get("id")
@@ -90,8 +76,6 @@ def load_team_averages(year: int) -> dict:
                 all_games.append(game)
                 if game_id is not None:
                     seen_game_ids.add(game_id)
-
-    games = all_games
 
     totals = defaultdict(lambda: {
         "off_pass": 0.0, "off_rush": 0.0, "def_pass_allowed": 0.0,
@@ -104,7 +88,7 @@ def load_team_averages(year: int) -> dict:
         rushing = _number(stats.get("rushingYards"))
         return passing, rushing
 
-    for game in games:
+    for game in all_games:
         teams = game.get("teams", [])
         if len(teams) != 2:
             continue
@@ -116,7 +100,8 @@ def load_team_averages(year: int) -> dict:
             (second, first, second_pass, second_rush, first_pass, first_rush),
         ]:
             name = offense.get("team")
-            if not name:
+            opponent_name = opponent.get("team")
+            if not name or not opponent_name:
                 continue
             row = totals[name]
             row["off_pass"] += pass_yards
@@ -126,32 +111,45 @@ def load_team_averages(year: int) -> dict:
             row["games"] += 1
             row["game_rows"].append({
                 "week": game.get("week", 0) or 0,
+                "opponent": opponent_name,
                 "off_pass": pass_yards,
                 "off_rush": rush_yards,
                 "def_pass_allowed": opp_pass,
                 "def_rush_allowed": opp_rush,
             })
 
-    result = {}
     stat_keys = ("off_pass", "off_rush", "def_pass_allowed", "def_rush_allowed")
+    result = {}
     for team, values in totals.items():
         if values["games"] == 0:
             continue
+        result[team] = {key: round(values[key] / values["games"], 2) for key in stat_keys}
+        result[team]["games_played"] = values["games"]
         ordered_games = sorted(values["game_rows"], key=lambda row: row["week"])
         recent_games = ordered_games[-5:]
-        result[team] = {
-            key: round(values[key] / values["games"], 2) for key in stat_keys
-        }
-        result[team]["games_played"] = values["games"]
         result[team]["recent_games"] = len(recent_games)
         for key in stat_keys:
             recent_values = sorted(row[key] for row in recent_games)
             middle = len(recent_values) // 2
-            if len(recent_values) % 2:
-                median = recent_values[middle]
-            else:
-                median = (recent_values[middle - 1] + recent_values[middle]) / 2
+            median = recent_values[middle] if len(recent_values) % 2 else (recent_values[middle - 1] + recent_values[middle]) / 2
             result[team][f"recent_{key}"] = round(median, 2)
+
+    # Normalize each team's production/allowance against the quality of the
+    # opponents it faced. A value above the benchmark indicates a tougher-than-
+    # average opponent group for that category.
+    benchmarks = {"pass": 225.0, "rush": 150.0}
+    for team, values in totals.items():
+        opponents = [row["opponent"] for row in values["game_rows"] if row["opponent"] in result]
+        if not opponents:
+            continue
+        opponent_def_pass = sum(result[name]["def_pass_allowed"] for name in opponents) / len(opponents)
+        opponent_def_rush = sum(result[name]["def_rush_allowed"] for name in opponents) / len(opponents)
+        opponent_off_pass = sum(result[name]["off_pass"] for name in opponents) / len(opponents)
+        opponent_off_rush = sum(result[name]["off_rush"] for name in opponents) / len(opponents)
+        result[team]["adjusted_off_pass"] = round(result[team]["off_pass"] * benchmarks["pass"] / max(opponent_def_pass, 1), 2)
+        result[team]["adjusted_off_rush"] = round(result[team]["off_rush"] * benchmarks["rush"] / max(opponent_def_rush, 1), 2)
+        result[team]["adjusted_def_pass_allowed"] = round(result[team]["def_pass_allowed"] * benchmarks["pass"] / max(opponent_off_pass, 1), 2)
+        result[team]["adjusted_def_rush_allowed"] = round(result[team]["def_rush_allowed"] * benchmarks["rush"] / max(opponent_off_rush, 1), 2)
     return result
 
 

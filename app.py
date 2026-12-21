@@ -1,13 +1,16 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import pandas as pd
 import streamlit as st
 
 from calculations import apply_game_script, project_yards
-from cfbd_api import CFBDAPIError, load_team_averages
+from cfbd_api import CFBDAPIError, load_game_schedule, load_team_averages
 from sample_data import NATIONAL_BENCHMARKS, TEAM_STATS, SAMPLE_MATCHUP
 
 st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", layout="wide")
 st.title("🏈 College Football Yardage Lab")
-st.caption("V0.7 · Live data · Opponent adjustments, game script and play volume")
+st.caption("V0.8 · Live data · Pace, game context and yardage projections")
 
 st.sidebar.header("Data source")
 season = st.sidebar.selectbox("Season", [2026, 2025, 2024], index=0)
@@ -58,6 +61,49 @@ with c2:
     home_options = [name for name in team_names if name != away_name]
     home_index = home_options.index(team_names[default_home]) if team_names[default_home] in home_options else 0
     home_name = st.selectbox("Home team", home_options, index=home_index)
+
+if team_data:
+    st.subheader("Game context")
+    try:
+        schedule = load_game_schedule(season)
+        matching_games = [
+            game for game in schedule
+            if game.get("homeTeam") == home_name and game.get("awayTeam") == away_name
+        ]
+        if not matching_games:
+            matching_games = [
+                game for game in schedule
+                if {game.get("homeTeam"), game.get("awayTeam")} == {home_name, away_name}
+            ]
+        if matching_games:
+            game = sorted(
+                matching_games,
+                key=lambda item: item.get("startDate") or "9999",
+            )[0]
+            kickoff = game.get("startDate")
+            kickoff_label = "Not yet scheduled"
+            if kickoff:
+                try:
+                    parsed = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+                    kickoff_label = parsed.astimezone(ZoneInfo("America/Chicago")).strftime(
+                        "%a, %b %-d · %-I:%M %p CT"
+                    )
+                except (ValueError, TypeError):
+                    kickoff_label = str(kickoff)
+            venue = game.get("venue") or "Venue not listed"
+            week = game.get("week")
+            context_cols = st.columns(3)
+            context_cols[0].metric("Kickoff", kickoff_label)
+            context_cols[1].metric("Week", str(week) if week is not None else "Not listed")
+            context_cols[2].metric(
+                "Site",
+                "Neutral" if game.get("neutralSite") else "Home field",
+            )
+            st.caption(f"Venue: {venue} · Schedule information from CollegeFootballData. Kickoff displayed in Central Time.")
+        else:
+            st.info("No scheduled head-to-head game was found for these teams in the selected season.")
+    except CFBDAPIError as exc:
+        st.info(f"Schedule context is temporarily unavailable: {exc}")
 
 st.subheader("Projection input window")
 window_options = ["Full-season average", "Last 5 games · median"]

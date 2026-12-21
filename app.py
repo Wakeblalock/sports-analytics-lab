@@ -275,19 +275,19 @@ with away_card:
         st.markdown(f"### ✈️ {away_name}")
         st.caption("AWAY TEAM · PROJECTED YARDAGE")
         a1, a2, a3 = st.columns(3)
-        a1.metric("Passing", f'{away_adjusted["passing"]:.1f}', f'{away_adjusted["passing"] - away_projection["passing"]:+.1f}')
-        a2.metric("Rushing", f'{away_adjusted["rushing"]:.1f}', f'{away_adjusted["rushing"] - away_projection["rushing"]:+.1f}')
-        a3.metric("Total", f'{away_adjusted["total"]:.1f}', f'{away_adjusted["total"] - away_projection["total"]:+.1f}')
+        a1.metric("Passing", f'{int(away_adjusted["passing"])}', f'{away_adjusted["passing"] - away_projection["passing"]:+.1f}')
+        a2.metric("Rushing", f'{int(away_adjusted["rushing"])}', f'{away_adjusted["rushing"] - away_projection["rushing"]:+.1f}')
+        a3.metric("Total", f'{int(away_adjusted["total"])}', f'{away_adjusted["total"] - away_projection["total"]:+.1f}')
 with home_card:
     with st.container(border=True):
         st.markdown(f"### 🏠 {home_name}")
         st.caption("HOME TEAM · PROJECTED YARDAGE")
         h1, h2, h3 = st.columns(3)
-        h1.metric("Passing", f'{home_adjusted["passing"]:.1f}', f'{home_adjusted["passing"] - home_projection["passing"]:+.1f}')
-        h2.metric("Rushing", f'{home_adjusted["rushing"]:.1f}', f'{home_adjusted["rushing"] - home_projection["rushing"]:+.1f}')
-        h3.metric("Total", f'{home_adjusted["total"]:.1f}', f'{home_adjusted["total"] - home_projection["total"]:+.1f}')
+        h1.metric("Passing", f'{int(home_adjusted["passing"])}', f'{home_adjusted["passing"] - home_projection["passing"]:+.1f}')
+        h2.metric("Rushing", f'{int(home_adjusted["rushing"])}', f'{home_adjusted["rushing"] - home_projection["rushing"]:+.1f}')
+        h3.metric("Total", f'{int(home_adjusted["total"])}', f'{home_adjusted["total"] - home_projection["total"]:+.1f}')
 
-st.metric("Combined projected yardage", f'{away_adjusted["total"] + home_adjusted["total"]:.1f} yds')
+st.metric("Combined projected yardage", f'{int(away_adjusted["total"] + home_adjusted["total"])} yds')
 
 if show_advantage_panel:
     st.subheader("Matchup advantage")
@@ -306,13 +306,13 @@ if show_advantage_panel:
         if abs(difference) < 1.0:
             leader_text = "Essentially even"
         elif difference > 0:
-            leader_text = f"{away_name} leads by {abs(difference):.1f} yds"
+            leader_text = f"{away_name} leads by {int(abs(difference))} yds"
         else:
             leader_text = f"{home_name} leads by {abs(difference):.1f} yds"
         st.markdown(f"**{label}** · {leader_text}")
         left, right = st.columns(2)
-        left.caption(f"{away_name}: {away_value:.1f} yds")
-        right.caption(f"{home_name}: {home_value:.1f} yds")
+        left.caption(f"{away_name}: {int(away_value)} yds")
+        right.caption(f"{home_name}: {int(home_value)} yds")
 
 if show_diagnostics:
     st.subheader("Projection comparison")
@@ -321,7 +321,7 @@ if show_diagnostics:
         "Stat": ["Passing", "Rushing", "Passing", "Rushing"],
         "Projected": [away_adjusted["passing"], away_adjusted["rushing"], home_adjusted["passing"], home_adjusted["rushing"]],
     })
-    st.dataframe(comparison.round(1), use_container_width=True, hide_index=True)
+    st.dataframe(comparison.astype({"Projected": int}), use_container_width=True, hide_index=True)
         
 
 if show_history_panel:

@@ -11,8 +11,31 @@ from history_store import empty_history, history_from_csv, history_to_csv, merge
 from sample_data import NATIONAL_BENCHMARKS, TEAM_STATS, SAMPLE_MATCHUP
 
 st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", layout="wide")
-st.title("🏈 College Football Yardage Lab")
-st.caption("V0.9 · Live data · Pace, game context and historical prediction tracking")
+
+# First visual pass: dark, high-contrast dashboard styling that stays responsive on iPad.
+st.markdown("""
+<style>
+.stApp { background: linear-gradient(145deg, #0b1220 0%, #111c2e 55%, #0b1422 100%); color: #edf3fb; }
+.block-container { padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1500px; }
+[data-testid="stSidebar"] { background: #0a101c; border-right: 1px solid #26364d; }
+h1, h2, h3 { color: #f3f7fc !important; letter-spacing: -0.025em; }
+p, label, .stCaption { color: #b9c7d8; }
+[data-testid="stMetric"] { background: linear-gradient(145deg, #17263a, #111d2e); border: 1px solid #2b405b; padding: 16px 18px; border-radius: 14px; }
+[data-testid="stMetricLabel"] { color: #9fb2c9 !important; }
+[data-testid="stMetricValue"] { color: #f5f9ff !important; }
+div[data-testid="stDataFrame"] { border: 1px solid #293c55; border-radius: 12px; overflow: hidden; }
+.stButton > button, .stDownloadButton > button { border-radius: 10px; border: 1px solid #42648a; font-weight: 650; min-height: 2.7rem; }
+.stButton > button[kind="primary"] { background: #1f6f59; border-color: #2a9877; color: white; }
+[data-testid="stVerticalBlockBorderWrapper"] { border-color: #2b405b; border-radius: 14px; }
+hr { border-color: #293b52; }
+</style>
+<div style="background:linear-gradient(110deg,#162b43,#102034 62%,#173a3b); border:1px solid #31506a; border-radius:18px; padding:24px 26px; margin:0 0 22px 0;">
+  <div style="font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#8fb8ca; font-weight:700;">Football analytics workspace · V1.0 visual preview</div>
+  <div style="font-size:clamp(28px,4vw,42px); line-height:1.1; font-weight:800; color:#f5f8fc; margin-top:8px;">College Football Yardage Lab <span style="white-space:nowrap;">🏈</span></div>
+  <div style="font-size:15px; color:#b9cadd; margin-top:9px;">Matchup intelligence · Yardage projections · Historical validation</div>
+</div>
+""", unsafe_allow_html=True)
+st.caption("V0.9 engine · First dashboard styling pass · Live data, game context and prediction history")
 
 st.sidebar.header("Data source")
 st.sidebar.caption("Provider interface: configured independently from the projection engine.")

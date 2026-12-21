@@ -494,5 +494,5 @@ st.caption(
 
 if show_advanced:
     st.subheader("How the model works")
-st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")
-st.caption("Passing and rushing are first projected from team and opponent yardage, then adjusted for the expected lead/trail game script. The adjustment shifts projected yards between passing and rushing while preserving each team's combined yardage; it is a transparent heuristic, not a fitted play-by-play model. The manually entered game total provides scoring context but does not independently alter yardage. Automatic sportsbook-line retrieval, pace-based yardage adjustments, injuries, and weather are not yet included.")
+    st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")
+    st.caption("Passing and rushing are first projected from team and opponent yardage, then adjusted for the expected lead/trail game script. The adjustment shifts projected yards between passing and rushing while preserving each team's combined yardage; it is a transparent heuristic, not a fitted play-by-play model. The manually entered game total provides scoring context but does not independently alter yardage. Automatic sportsbook-line retrieval, pace-based yardage adjustments, injuries, and weather are not yet included.")

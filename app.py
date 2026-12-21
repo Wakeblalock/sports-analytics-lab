@@ -7,7 +7,7 @@ from sample_data import NATIONAL_BENCHMARKS, TEAM_STATS, SAMPLE_MATCHUP
 
 st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", layout="wide")
 st.title("🏈 College Football Yardage Lab")
-st.caption("V0.3 · Live team data · Season averages and recent-form medians")
+st.caption("V0.4 · Live team data · Recent-form medians and opponent adjustments")
 
 st.sidebar.header("Data source")
 season = st.sidebar.selectbox("Season", [2026, 2025, 2024], index=0)
@@ -60,11 +60,14 @@ with c2:
     home_name = st.selectbox("Home team", home_options, index=home_index)
 
 st.subheader("Projection input window")
+window_options = ["Full-season average", "Last 5 games · median"]
+if team_data:
+    window_options.append("Opponent-adjusted season average")
 input_window = st.radio(
     "Use which team-performance sample?",
-    ["Full-season average", "Last 5 games · median"],
+    window_options,
     horizontal=True,
-    help="The median reduces the influence of unusually high or low yardage games.",
+    help="Opponent-adjusted values normalize season production and yards allowed for the average quality of opponents faced.",
 )
 st.subheader("Editable team statistics")
 edit_cols = st.columns(2)
@@ -75,15 +78,18 @@ for col, team_name in zip(edit_cols, [away_name, home_name]):
         original = source_data[team_name]
         edited[team_name] = {}
         use_recent = input_window == "Last 5 games · median" and "recent_off_pass" in original
+        use_adjusted = input_window == "Opponent-adjusted season average" and "adjusted_off_pass" in original
         if use_recent:
             st.caption(f"Recent sample: {original.get('recent_games', 0)} games")
+        elif use_adjusted:
+            st.caption("Season averages normalized for opponent strength")
         for key, label in [
             ("off_pass", "Offense: passing yards/game"),
             ("off_rush", "Offense: rushing yards/game"),
             ("def_pass_allowed", "Defense: passing yards allowed/game"),
             ("def_rush_allowed", "Defense: rushing yards allowed/game"),
         ]:
-            source_key = f"recent_{key}" if use_recent else key
+            source_key = f"recent_{key}" if use_recent else (f"adjusted_{key}" if use_adjusted else key)
             edited[team_name][key] = st.number_input(
                 label, min_value=0.0, max_value=1000.0,
                 value=float(original[source_key]), step=1.0,
@@ -125,4 +131,4 @@ st.bar_chart(chart_data, use_container_width=True)
 
 st.subheader("How the model works")
 st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")
-st.caption("Passing and rushing are calculated separately, then added for total offensive yards. Choose full-season averages or the median of each team's most recent five games. This version does not yet adjust for pace, injuries, weather, or game script.")
+st.caption("Passing and rushing are calculated separately, then added for total offensive yards. Choose full-season averages, the median of each team's most recent five games, or season averages normalized for opponent strength. Opponent adjustments are an initial schedule-strength estimate, not a full opponent-adjusted efficiency model. This version does not yet adjust for pace, injuries, weather, or game script.")

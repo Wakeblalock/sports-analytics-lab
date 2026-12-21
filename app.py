@@ -1,13 +1,13 @@
 import pandas as pd
 import streamlit as st
 
-from calculations import project_yards
+from calculations import apply_game_script, project_yards
 from cfbd_api import CFBDAPIError, load_team_averages
 from sample_data import NATIONAL_BENCHMARKS, TEAM_STATS, SAMPLE_MATCHUP
 
 st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", layout="wide")
 st.title("🏈 College Football Yardage Lab")
-st.caption("V0.4 · Live team data · Recent-form medians and opponent adjustments")
+st.caption("V0.5 · Live data · Opponent adjustments and game-script modeling")
 
 st.sidebar.header("Data source")
 season = st.sidebar.selectbox("Season", [2026, 2025, 2024], index=0)
@@ -107,6 +107,40 @@ home_projection = project_yards(
     home["off_rush"], away["def_rush_allowed"], benchmarks["rushing"]
 )
 
+st.subheader("Game expectations")
+st.caption("Enter your own projected spread and total for now. Automatic sportsbook-line retrieval is a later upgrade; no sportsbook feed is connected in this version.")
+line_col1, line_col2, line_col3 = st.columns(3)
+with line_col1:
+    home_margin = st.number_input(
+        f"{home_name} projected point margin",
+        min_value=-60.0, max_value=60.0, value=0.0, step=0.5,
+        help="Positive means the home team is favored; negative means the away team is favored.",
+        key=f"home_margin_{away_name}_{home_name}_{season}",
+    )
+with line_col2:
+    game_total = st.number_input(
+        "Projected game total (points)",
+        min_value=0.0, max_value=150.0, value=52.5, step=0.5,
+        key=f"game_total_{away_name}_{home_name}_{season}",
+    )
+with line_col3:
+    sensitivity_pct = st.slider(
+        "Game-script sensitivity",
+        min_value=0, max_value=20, value=8, step=1,
+        help="Maximum passing/rushing mix shift at a 21-point projected margin.",
+    )
+
+home_expected_points = (game_total + home_margin) / 2
+away_expected_points = (game_total - home_margin) / 2
+away_adjusted = apply_game_script(away_projection, -home_margin, sensitivity_pct / 100)
+home_adjusted = apply_game_script(home_projection, home_margin, sensitivity_pct / 100)
+
+st.markdown(
+    f"**Implied score:** {away_name} {away_expected_points:.1f} · "
+    f"{home_name} {home_expected_points:.1f}"
+)
+st.caption("The projected margin controls the pass/rush mix: the trailing team gets a passing-volume nudge, while the leading team gets a rushing-volume nudge. The game total is displayed as scoring context; it does not independently change yardage.")
+
 st.subheader("Projected matchup")
 summary = pd.DataFrame([
     {"Team": away_name, "Passing projection": away_projection["passing"], "Rushing projection": away_projection["rushing"], "Total projection": away_projection["total"], "Opponent pass yards allowed": home["def_pass_allowed"], "Opponent rush yards allowed": home["def_rush_allowed"]},
@@ -115,15 +149,15 @@ summary = pd.DataFrame([
 st.dataframe(summary.round(1), use_container_width=True, hide_index=True)
 
 m1, m2, m3 = st.columns(3)
-m1.metric(f"{away_name} projected total", f'{away_projection["total"]:.1f} yds')
-m2.metric(f"{home_name} projected total", f'{home_projection["total"]:.1f} yds')
-m3.metric("Combined projected yards", f'{away_projection["total"] + home_projection["total"]:.1f} yds')
+m1.metric(f"{away_name} adjusted total", f'{away_adjusted["total"]:.1f} yds', f'{away_adjusted["total"] - away_projection["total"]:+.1f} vs baseline')
+m2.metric(f"{home_name} adjusted total", f'{home_adjusted["total"]:.1f} yds', f'{home_adjusted["total"] - home_projection["total"]:+.1f} vs baseline')
+m3.metric("Combined adjusted yards", f'{away_adjusted["total"] + home_adjusted["total"]:.1f} yds')
 
 st.subheader("Projection comparison")
 comparison = pd.DataFrame({
     "Team": [away_name, away_name, home_name, home_name],
     "Stat": ["Passing", "Rushing", "Passing", "Rushing"],
-    "Projected": [away_projection["passing"], away_projection["rushing"], home_projection["passing"], home_projection["rushing"]],
+    "Projected": [away_adjusted["passing"], away_adjusted["rushing"], home_adjusted["passing"], home_adjusted["rushing"]],
 })
 st.dataframe(comparison.round(1), use_container_width=True, hide_index=True)
 chart_data = comparison.pivot(index="Team", columns="Stat", values="Projected")
@@ -131,4 +165,4 @@ st.bar_chart(chart_data, use_container_width=True)
 
 st.subheader("How the model works")
 st.latex(r"\\text{Projected Yards} = \\frac{\\text{Team Offensive Average} \\times \\text{Opponent Defensive Average Allowed}}{\\text{National Benchmark}}")
-st.caption("Passing and rushing are calculated separately, then added for total offensive yards. Choose full-season averages, the median of each team's most recent five games, or season averages normalized for opponent strength. Opponent adjustments are an initial schedule-strength estimate, not a full opponent-adjusted efficiency model. This version does not yet adjust for pace, injuries, weather, or game script.")
+st.caption("Passing and rushing are first projected from team and opponent yardage, then adjusted for the expected lead/trail game script. The adjustment shifts volume between passing and rushing; it is a transparent heuristic, not a fitted play-by-play model. The manually entered game total provides scoring context but does not independently alter yardage. Automatic sportsbook-line retrieval, pace, injuries, and weather are not yet included.")

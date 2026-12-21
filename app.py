@@ -276,8 +276,8 @@ st.metric("Combined projected yardage", f'{away_adjusted["total"] + home_adjuste
 
 st.subheader("Matchup advantage")
 st.caption(
-    "A first-pass comparison of projected yardage. The larger projection is shown as the statistical advantage; "
-    "this is not yet a betting edge or a probability of winning."
+    "The bar shows the relative yardage edge in each category. Green identifies the team with the higher projection; "
+    "stronger color indicates a larger gap. This is a yardage comparison, not a betting edge or win probability."
 )
 
 advantage_rows = [
@@ -287,33 +287,39 @@ advantage_rows = [
 ]
 for label, away_value, home_value in advantage_rows:
     difference = away_value - home_value
-    magnitude = abs(difference)
-    if magnitude < 1.0:
+    total_compared = max(away_value + home_value, 1.0)
+    edge_pct = min(abs(difference) / total_compared, 0.50)
+    bar_width = edge_pct * 100.0
+    if abs(difference) < 1.0:
         leader_text = "Essentially even"
-        away_share = 50.0
+        fill_color = "#777b80"
+        bar_width = 2.0
+        alignment = "center"
     elif difference > 0:
-        leader_text = f"{away_name} +{magnitude:.1f} yards"
-        away_share = 50.0 + min(50.0, magnitude / max(away_value + home_value, 1.0) * 100.0)
+        leader_text = f"{away_name} leads by {abs(difference):.1f} yds"
+        intensity = min(1.0, edge_pct / 0.30)
+        fill_color = f"rgb({int(42 - 20 * intensity)}, {int(150 + 55 * intensity)}, {int(112 + 25 * intensity)})"
+        alignment = "left"
     else:
-        leader_text = f"{home_name} +{magnitude:.1f} yards"
-        away_share = 50.0 - min(50.0, magnitude / max(away_value + home_value, 1.0) * 100.0)
-    away_share = max(0.0, min(100.0, away_share))
+        leader_text = f"{home_name} leads by {abs(difference):.1f} yds"
+        intensity = min(1.0, edge_pct / 0.30)
+        fill_color = f"rgb({int(42 - 20 * intensity)}, {int(150 + 55 * intensity)}, {int(112 + 25 * intensity)})"
+        alignment = "right"
     st.markdown(f"**{label}** · {leader_text}")
+    if alignment == "left":
+        bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;"></div>'
+    elif alignment == "right":
+        bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;margin-left:auto;"></div>'
+    else:
+        bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;margin:0 auto;"></div>'
     st.markdown(
-        f"""
-        <div style="position:relative;height:13px;border-radius:999px;overflow:hidden;
-                    background:linear-gradient(90deg,#20a36b 0%,#a8b65b 40%,#d6a04e 60%,#d65b57 100%);
-                    border:1px solid rgba(255,255,255,.18);margin:5px 0 5px 0;">
-          <div style="position:absolute;left:calc({away_share:.1f}% - 2px);top:-3px;
-                      height:19px;width:4px;border-radius:4px;background:#f7fbff;
-                      box-shadow:0 0 5px rgba(0,0,0,.8);"></div>
-        </div>
-        """,
+        f'<div style="height:12px;background:#292b2d;border:1px solid #3a3c3f;border-radius:999px;overflow:hidden;">{bar_html}</div>',
         unsafe_allow_html=True,
     )
     left, right = st.columns(2)
     left.caption(f"{away_name}: {away_value:.1f} yds")
     right.caption(f"{home_name}: {home_value:.1f} yds")
+    st.markdown("<div style='height:5px'></div>", unsafe_allow_html=True)
 
 st.subheader("Projection comparison")
 comparison = pd.DataFrame({

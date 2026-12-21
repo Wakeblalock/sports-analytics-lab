@@ -15,22 +15,28 @@ st.set_page_config(page_title="College Football Yardage Lab", page_icon="🏈", 
 # First visual pass: dark, high-contrast dashboard styling that stays responsive on iPad.
 st.markdown("""
 <style>
-.stApp { background: #101112; color: #eeeeef; }
-.block-container { padding-top: 1.25rem; padding-bottom: 3rem; max-width: 1500px; }
+/* Compact, high-legibility typography inspired by the user's reference screenshot. */
+html, body, [class*="st-"], [data-testid="stAppViewContainer"] {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.stApp { background: #101112; color: #eeeeef; font-size: 14px; }
+.block-container { padding-top: 1.1rem; padding-bottom: 2.5rem; max-width: 1500px; }
 [data-testid="stSidebar"] { background: #141516; border-right: 1px solid #303234; }
-h1, h2, h3 { color: #f4f4f5 !important; letter-spacing: -0.025em; }
-h2 { margin-top: 1.4rem; }
-p, label, .stCaption { color: #b8b9bb; }
-[data-testid="stMetric"] { background: #191a1b; border: 1px solid #343638; padding: 15px 16px; border-radius: 11px; }
-[data-testid="stMetricLabel"] { color: #a5a6a8 !important; }
-[data-testid="stMetricValue"] { color: #f5f5f5 !important; font-weight: 650; }
-[data-testid="stMetricDelta"] { font-size: .82rem; }
+h1 { color: #f4f4f5 !important; font-size: 1.75rem !important; line-height: 1.2 !important; letter-spacing: -0.025em; }
+h2 { color: #f4f4f5 !important; font-size: 1.25rem !important; line-height: 1.25 !important; letter-spacing: -0.02em; margin-top: 1.15rem; }
+h3 { color: #f4f4f5 !important; font-size: 1.05rem !important; line-height: 1.3 !important; letter-spacing: -0.015em; }
+p, label, [data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"] { font-size: 0.88rem; line-height: 1.42; color: #b8b9bb; }
+[data-testid="stCaptionContainer"] { font-size: 0.76rem; }
+[data-testid="stMetric"] { background: #191a1b; border: 1px solid #343638; padding: 11px 12px; border-radius: 10px; }
+[data-testid="stMetricLabel"] { color: #a5a6a8 !important; font-size: 0.76rem !important; }
+[data-testid="stMetricValue"] { color: #f5f5f5 !important; font-size: 1.55rem !important; font-weight: 650; }
+[data-testid="stMetricDelta"] { font-size: .72rem !important; }
 div[data-testid="stDataFrame"] { border: 1px solid #343638; border-radius: 10px; overflow: hidden; }
-.stButton > button, .stDownloadButton > button { border-radius: 8px; border: 1px solid #454749; background: #1b1c1d; color: #eeeeef; font-weight: 600; min-height: 2.65rem; }
+.stButton > button, .stDownloadButton > button { border-radius: 8px; border: 1px solid #454749; background: #1b1c1d; color: #eeeeef; font-size: 0.84rem; font-weight: 600; min-height: 2.4rem; }
 .stButton > button:hover, .stDownloadButton > button:hover { border-color: #77797c; color: #ffffff; }
 .stButton > button[kind="primary"] { background: #23866b; border-color: #2caa87; color: white; }
 [data-testid="stVerticalBlockBorderWrapper"] { background: #151617; border-color: #36383a; border-radius: 11px; }
-[data-baseweb="select"] > div, [data-baseweb="input"] > div { background: #1a1b1c; border-color: #424446; }
+[data-baseweb="select"] > div, [data-baseweb="input"] > div { background: #1a1b1c; border-color: #424446; font-size: 0.86rem; }
 hr { border-color: #303234; }
 small, .stCaption { color: #929497 !important; }
 </style>

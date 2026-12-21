@@ -92,7 +92,6 @@ show_advanced = display_mode == "Advanced"
 
 st.sidebar.subheader("Optional panels")
 show_advantage_panel = st.sidebar.checkbox("Matchup advantage", value=True)
-show_projection_chart = st.sidebar.checkbox("Projection chart", value=True)
 show_history_panel = st.sidebar.checkbox("Prediction history", value=True)
 
 st.sidebar.header("Model settings")
@@ -293,10 +292,10 @@ st.metric("Combined projected yardage", f'{away_adjusted["total"] + home_adjuste
 if show_advantage_panel:
     st.subheader("Matchup advantage")
     st.caption(
-        "The bar shows the relative yardage edge in each category. Green identifies the team with the higher projection; "
-        "stronger color indicates a larger gap. This is a yardage comparison, not a betting edge or win probability."
+        "A simple numerical comparison of projected passing, rushing, and total yards. "
+        "This is a yardage comparison, not a betting edge or win probability."
     )
-    
+
     advantage_rows = [
         ("Passing yards", away_adjusted["passing"], home_adjusted["passing"]),
         ("Rushing yards", away_adjusted["rushing"], home_adjusted["rushing"]),
@@ -304,39 +303,16 @@ if show_advantage_panel:
     ]
     for label, away_value, home_value in advantage_rows:
         difference = away_value - home_value
-        total_compared = max(away_value + home_value, 1.0)
-        edge_pct = min(abs(difference) / total_compared, 0.50)
-        bar_width = edge_pct * 100.0
         if abs(difference) < 1.0:
             leader_text = "Essentially even"
-            fill_color = "#777b80"
-            bar_width = 2.0
-            alignment = "center"
         elif difference > 0:
             leader_text = f"{away_name} leads by {abs(difference):.1f} yds"
-            intensity = min(1.0, edge_pct / 0.30)
-            fill_color = f"rgb({int(42 - 20 * intensity)}, {int(150 + 55 * intensity)}, {int(112 + 25 * intensity)})"
-            alignment = "left"
         else:
             leader_text = f"{home_name} leads by {abs(difference):.1f} yds"
-            intensity = min(1.0, edge_pct / 0.30)
-            fill_color = f"rgb({int(42 - 20 * intensity)}, {int(150 + 55 * intensity)}, {int(112 + 25 * intensity)})"
-            alignment = "right"
         st.markdown(f"**{label}** · {leader_text}")
-        if alignment == "left":
-            bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;"></div>'
-        elif alignment == "right":
-            bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;margin-left:auto;"></div>'
-        else:
-            bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;margin:0 auto;"></div>'
-        st.markdown(
-            f'<div style="height:12px;background:#292b2d;border:1px solid #3a3c3f;border-radius:999px;overflow:hidden;">{bar_html}</div>',
-            unsafe_allow_html=True,
-        )
         left, right = st.columns(2)
         left.caption(f"{away_name}: {away_value:.1f} yds")
         right.caption(f"{home_name}: {home_value:.1f} yds")
-        st.markdown("<div style='height:5px'></div>", unsafe_allow_html=True)
 
 if show_diagnostics:
     st.subheader("Projection comparison")
@@ -346,9 +322,6 @@ if show_diagnostics:
         "Projected": [away_adjusted["passing"], away_adjusted["rushing"], home_adjusted["passing"], home_adjusted["rushing"]],
     })
     st.dataframe(comparison.round(1), use_container_width=True, hide_index=True)
-    if show_projection_chart:
-        chart_data = comparison.pivot(index="Team", columns="Stat", values="Projected")
-        st.bar_chart(chart_data, use_container_width=True)
         
 
 if show_history_panel:

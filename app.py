@@ -90,6 +90,11 @@ display_mode = st.sidebar.radio(
 show_diagnostics = display_mode in ("Standard", "Advanced")
 show_advanced = display_mode == "Advanced"
 
+st.sidebar.subheader("Optional panels")
+show_advantage_panel = st.sidebar.checkbox("Matchup advantage", value=True)
+show_projection_chart = st.sidebar.checkbox("Projection chart", value=True)
+show_history_panel = st.sidebar.checkbox("Prediction history", value=True)
+
 st.sidebar.header("Model settings")
 st.sidebar.write("Edit the team inputs below. Projections update automatically.")
 st.sidebar.subheader("National benchmarks")
@@ -285,52 +290,53 @@ with home_card:
 
 st.metric("Combined projected yardage", f'{away_adjusted["total"] + home_adjusted["total"]:.1f} yds')
 
-st.subheader("Matchup advantage")
-st.caption(
-    "The bar shows the relative yardage edge in each category. Green identifies the team with the higher projection; "
-    "stronger color indicates a larger gap. This is a yardage comparison, not a betting edge or win probability."
-)
-
-advantage_rows = [
-    ("Passing yards", away_adjusted["passing"], home_adjusted["passing"]),
-    ("Rushing yards", away_adjusted["rushing"], home_adjusted["rushing"]),
-    ("Total yards", away_adjusted["total"], home_adjusted["total"]),
-]
-for label, away_value, home_value in advantage_rows:
-    difference = away_value - home_value
-    total_compared = max(away_value + home_value, 1.0)
-    edge_pct = min(abs(difference) / total_compared, 0.50)
-    bar_width = edge_pct * 100.0
-    if abs(difference) < 1.0:
-        leader_text = "Essentially even"
-        fill_color = "#777b80"
-        bar_width = 2.0
-        alignment = "center"
-    elif difference > 0:
-        leader_text = f"{away_name} leads by {abs(difference):.1f} yds"
-        intensity = min(1.0, edge_pct / 0.30)
-        fill_color = f"rgb({int(42 - 20 * intensity)}, {int(150 + 55 * intensity)}, {int(112 + 25 * intensity)})"
-        alignment = "left"
-    else:
-        leader_text = f"{home_name} leads by {abs(difference):.1f} yds"
-        intensity = min(1.0, edge_pct / 0.30)
-        fill_color = f"rgb({int(42 - 20 * intensity)}, {int(150 + 55 * intensity)}, {int(112 + 25 * intensity)})"
-        alignment = "right"
-    st.markdown(f"**{label}** · {leader_text}")
-    if alignment == "left":
-        bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;"></div>'
-    elif alignment == "right":
-        bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;margin-left:auto;"></div>'
-    else:
-        bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;margin:0 auto;"></div>'
-    st.markdown(
-        f'<div style="height:12px;background:#292b2d;border:1px solid #3a3c3f;border-radius:999px;overflow:hidden;">{bar_html}</div>',
-        unsafe_allow_html=True,
+if show_advantage_panel:
+    st.subheader("Matchup advantage")
+    st.caption(
+        "The bar shows the relative yardage edge in each category. Green identifies the team with the higher projection; "
+        "stronger color indicates a larger gap. This is a yardage comparison, not a betting edge or win probability."
     )
-    left, right = st.columns(2)
-    left.caption(f"{away_name}: {away_value:.1f} yds")
-    right.caption(f"{home_name}: {home_value:.1f} yds")
-    st.markdown("<div style='height:5px'></div>", unsafe_allow_html=True)
+    
+    advantage_rows = [
+        ("Passing yards", away_adjusted["passing"], home_adjusted["passing"]),
+        ("Rushing yards", away_adjusted["rushing"], home_adjusted["rushing"]),
+        ("Total yards", away_adjusted["total"], home_adjusted["total"]),
+    ]
+    for label, away_value, home_value in advantage_rows:
+        difference = away_value - home_value
+        total_compared = max(away_value + home_value, 1.0)
+        edge_pct = min(abs(difference) / total_compared, 0.50)
+        bar_width = edge_pct * 100.0
+        if abs(difference) < 1.0:
+            leader_text = "Essentially even"
+            fill_color = "#777b80"
+            bar_width = 2.0
+            alignment = "center"
+        elif difference > 0:
+            leader_text = f"{away_name} leads by {abs(difference):.1f} yds"
+            intensity = min(1.0, edge_pct / 0.30)
+            fill_color = f"rgb({int(42 - 20 * intensity)}, {int(150 + 55 * intensity)}, {int(112 + 25 * intensity)})"
+            alignment = "left"
+        else:
+            leader_text = f"{home_name} leads by {abs(difference):.1f} yds"
+            intensity = min(1.0, edge_pct / 0.30)
+            fill_color = f"rgb({int(42 - 20 * intensity)}, {int(150 + 55 * intensity)}, {int(112 + 25 * intensity)})"
+            alignment = "right"
+        st.markdown(f"**{label}** · {leader_text}")
+        if alignment == "left":
+            bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;"></div>'
+        elif alignment == "right":
+            bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;margin-left:auto;"></div>'
+        else:
+            bar_html = f'<div style="height:10px;width:{bar_width:.1f}%;background:{fill_color};border-radius:999px;margin:0 auto;"></div>'
+        st.markdown(
+            f'<div style="height:12px;background:#292b2d;border:1px solid #3a3c3f;border-radius:999px;overflow:hidden;">{bar_html}</div>',
+            unsafe_allow_html=True,
+        )
+        left, right = st.columns(2)
+        left.caption(f"{away_name}: {away_value:.1f} yds")
+        right.caption(f"{home_name}: {home_value:.1f} yds")
+        st.markdown("<div style='height:5px'></div>", unsafe_allow_html=True)
 
 if show_diagnostics:
     st.subheader("Projection comparison")
@@ -340,141 +346,145 @@ if show_diagnostics:
         "Projected": [away_adjusted["passing"], away_adjusted["rushing"], home_adjusted["passing"], home_adjusted["rushing"]],
     })
     st.dataframe(comparison.round(1), use_container_width=True, hide_index=True)
-    chart_data = comparison.pivot(index="Team", columns="Stat", values="Projected")
-    st.bar_chart(chart_data, use_container_width=True)
+    if show_projection_chart:
+        chart_data = comparison.pivot(index="Team", columns="Stat", values="Projected")
+        st.bar_chart(chart_data, use_container_width=True)
+        
+
+if show_history_panel:
+    st.subheader("Historical prediction log")
+    st.caption(
+        "Save a snapshot before kickoff, then enter the actual passing and rushing yards after the game. "
+        "Export your CSV regularly: session history is temporary until you download it."
+    )
     
-st.subheader("Historical prediction log")
-st.caption(
-    "Save a snapshot before kickoff, then enter the actual passing and rushing yards after the game. "
-    "Export your CSV regularly: session history is temporary until you download it."
-)
-
-if "prediction_history" not in st.session_state:
-    st.session_state.prediction_history = empty_history()
-
-if st.button("Save this pregame prediction", type="primary"):
-    created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    record = {
-        "prediction_id": str(uuid4()),
-        "created_at_utc": created_at,
-        "season": season,
-        "away_team": away_name,
-        "home_team": home_name,
-        "input_window": input_window,
-        "data_provider": "CFBD" if team_data else "Sample data",
-        "model_version": "V0.9",
-        "away_projected_pass": round(away_adjusted["passing"], 2),
-        "away_projected_rush": round(away_adjusted["rushing"], 2),
-        "away_projected_total": round(away_adjusted["total"], 2),
-        "home_projected_pass": round(home_adjusted["passing"], 2),
-        "home_projected_rush": round(home_adjusted["rushing"], 2),
-        "home_projected_total": round(home_adjusted["total"], 2),
-        "projected_home_margin": round(home_margin, 2),
-        "projected_game_total": round(game_total, 2),
-        "actual_away_pass": pd.NA,
-        "actual_away_rush": pd.NA,
-        "actual_home_pass": pd.NA,
-        "actual_home_rush": pd.NA,
-        "result_entered_at_utc": pd.NA,
-        "notes": "",
-    }
-    st.session_state.prediction_history = merge_history(
-        st.session_state.prediction_history,
-        pd.DataFrame([record]),
-    )
-    st.success("Pregame prediction saved to this session. Download the CSV to keep it permanently.")
-
-history = normalize_history(st.session_state.prediction_history)
-st.session_state.prediction_history = history
-
-if not history.empty:
-    st.markdown("**Saved predictions**")
-    display = history[[
-        "created_at_utc", "season", "away_team", "home_team",
-        "away_projected_total", "home_projected_total",
-        "actual_away_pass", "actual_away_rush",
-        "actual_home_pass", "actual_home_rush",
-    ]].copy()
-    display = display.rename(columns={
-        "created_at_utc": "Saved (UTC)",
-        "season": "Season",
-        "away_team": "Away",
-        "home_team": "Home",
-        "away_projected_total": "Away projected total",
-        "home_projected_total": "Home projected total",
-        "actual_away_pass": "Away actual pass",
-        "actual_away_rush": "Away actual rush",
-        "actual_home_pass": "Home actual pass",
-        "actual_home_rush": "Home actual rush",
-    })
-    st.dataframe(display, use_container_width=True, hide_index=True)
-
-    st.markdown("**Enter a game's actual results**")
-    record_ids = history["prediction_id"].astype(str).tolist()
-    def record_label(record_id):
-        row = history.loc[history["prediction_id"].astype(str) == record_id].iloc[0]
-        return f"{row['away_team']} at {row['home_team']} · {row['season']} · {str(row['created_at_utc'])[:10]}"
-    selected_id = st.selectbox("Select saved matchup", record_ids, format_func=record_label)
-    selected_row = history.loc[history["prediction_id"].astype(str) == selected_id].iloc[0]
-    result_cols = st.columns(4)
-    actual_values = {}
-    for col, field, label in [
-        (result_cols[0], "actual_away_pass", f"{selected_row['away_team']} passing"),
-        (result_cols[1], "actual_away_rush", f"{selected_row['away_team']} rushing"),
-        (result_cols[2], "actual_home_pass", f"{selected_row['home_team']} passing"),
-        (result_cols[3], "actual_home_rush", f"{selected_row['home_team']} rushing"),
-    ]:
-        with col:
-            existing_value = selected_row[field]
-            default_value = 0.0 if pd.isna(existing_value) else float(existing_value)
-            actual_values[field] = st.number_input(
-                label, min_value=0.0, max_value=1500.0,
-                value=default_value, step=1.0, key=f"result_{selected_id}_{field}",
-            )
-    result_note = st.text_input(
-        "Result notes (optional)",
-        value="" if pd.isna(selected_row["notes"]) else str(selected_row["notes"]),
-        key=f"result_note_{selected_id}",
-    )
-    if st.button("Save actual game results"):
-        updated_history = history.copy()
-        mask = updated_history["prediction_id"].astype(str) == selected_id
-        for field, value in actual_values.items():
-            updated_history.loc[mask, field] = value
-        updated_history.loc[mask, "result_entered_at_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        updated_history.loc[mask, "notes"] = result_note
-        st.session_state.prediction_history = normalize_history(updated_history)
-        st.success("Actual results saved in this session. Export the updated CSV to preserve them.")
-
-else:
-    st.info("No predictions saved yet. Save a pregame prediction to start your history.")
-
-st.markdown("**Export or restore your history**")
-export_col, import_col = st.columns(2)
-with export_col:
-    st.download_button(
-        "Download history CSV",
-        data=history_to_csv(st.session_state.prediction_history),
-        file_name="yardage_lab_prediction_history.csv",
-        mime="text/csv",
-        use_container_width=True,
-        disabled=st.session_state.prediction_history.empty,
-    )
-with import_col:
-    uploaded_history = st.file_uploader(
-        "Import a previous history CSV",
-        type=["csv"],
-        key="history_csv_upload",
-    )
-    if uploaded_history is not None:
-        try:
-            imported = history_from_csv(uploaded_history.getvalue())
-            st.session_state.prediction_history = merge_history(
-                st.session_state.prediction_history, imported
-            )
-            st.success(f"Imported/merged {len(imported)} prediction records. Download the merged file to keep it.")
-        except ValueError as exc:
-            st.error(str(exc))
+    if "prediction_history" not in st.session_state:
+        st.session_state.prediction_history = empty_history()
+    
+    if st.button("Save this pregame prediction", type="primary"):
+        created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        record = {
+            "prediction_id": str(uuid4()),
+            "created_at_utc": created_at,
+            "season": season,
+            "away_team": away_name,
+            "home_team": home_name,
+            "input_window": input_window,
+            "data_provider": "CFBD" if team_data else "Sample data",
+            "model_version": "V0.9",
+            "away_projected_pass": round(away_adjusted["passing"], 2),
+            "away_projected_rush": round(away_adjusted["rushing"], 2),
+            "away_projected_total": round(away_adjusted["total"], 2),
+            "home_projected_pass": round(home_adjusted["passing"], 2),
+            "home_projected_rush": round(home_adjusted["rushing"], 2),
+            "home_projected_total": round(home_adjusted["total"], 2),
+            "projected_home_margin": round(home_margin, 2),
+            "projected_game_total": round(game_total, 2),
+            "actual_away_pass": pd.NA,
+            "actual_away_rush": pd.NA,
+            "actual_home_pass": pd.NA,
+            "actual_home_rush": pd.NA,
+            "result_entered_at_utc": pd.NA,
+            "notes": "",
+        }
+        st.session_state.prediction_history = merge_history(
+            st.session_state.prediction_history,
+            pd.DataFrame([record]),
+        )
+        st.success("Pregame prediction saved to this session. Download the CSV to keep it permanently.")
+    
+    history = normalize_history(st.session_state.prediction_history)
+    st.session_state.prediction_history = history
+    
+    if not history.empty:
+        st.markdown("**Saved predictions**")
+        display = history[[
+            "created_at_utc", "season", "away_team", "home_team",
+            "away_projected_total", "home_projected_total",
+            "actual_away_pass", "actual_away_rush",
+            "actual_home_pass", "actual_home_rush",
+        ]].copy()
+        display = display.rename(columns={
+            "created_at_utc": "Saved (UTC)",
+            "season": "Season",
+            "away_team": "Away",
+            "home_team": "Home",
+            "away_projected_total": "Away projected total",
+            "home_projected_total": "Home projected total",
+            "actual_away_pass": "Away actual pass",
+            "actual_away_rush": "Away actual rush",
+            "actual_home_pass": "Home actual pass",
+            "actual_home_rush": "Home actual rush",
+        })
+        st.dataframe(display, use_container_width=True, hide_index=True)
+    
+        st.markdown("**Enter a game's actual results**")
+        record_ids = history["prediction_id"].astype(str).tolist()
+        def record_label(record_id):
+            row = history.loc[history["prediction_id"].astype(str) == record_id].iloc[0]
+            return f"{row['away_team']} at {row['home_team']} · {row['season']} · {str(row['created_at_utc'])[:10]}"
+        selected_id = st.selectbox("Select saved matchup", record_ids, format_func=record_label)
+        selected_row = history.loc[history["prediction_id"].astype(str) == selected_id].iloc[0]
+        result_cols = st.columns(4)
+        actual_values = {}
+        for col, field, label in [
+            (result_cols[0], "actual_away_pass", f"{selected_row['away_team']} passing"),
+            (result_cols[1], "actual_away_rush", f"{selected_row['away_team']} rushing"),
+            (result_cols[2], "actual_home_pass", f"{selected_row['home_team']} passing"),
+            (result_cols[3], "actual_home_rush", f"{selected_row['home_team']} rushing"),
+        ]:
+            with col:
+                existing_value = selected_row[field]
+                default_value = 0.0 if pd.isna(existing_value) else float(existing_value)
+                actual_values[field] = st.number_input(
+                    label, min_value=0.0, max_value=1500.0,
+                    value=default_value, step=1.0, key=f"result_{selected_id}_{field}",
+                )
+        result_note = st.text_input(
+            "Result notes (optional)",
+            value="" if pd.isna(selected_row["notes"]) else str(selected_row["notes"]),
+            key=f"result_note_{selected_id}",
+        )
+        if st.button("Save actual game results"):
+            updated_history = history.copy()
+            mask = updated_history["prediction_id"].astype(str) == selected_id
+            for field, value in actual_values.items():
+                updated_history.loc[mask, field] = value
+            updated_history.loc[mask, "result_entered_at_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            updated_history.loc[mask, "notes"] = result_note
+            st.session_state.prediction_history = normalize_history(updated_history)
+            st.success("Actual results saved in this session. Export the updated CSV to preserve them.")
+    
+    else:
+        st.info("No predictions saved yet. Save a pregame prediction to start your history.")
+    
+    st.markdown("**Export or restore your history**")
+    export_col, import_col = st.columns(2)
+    with export_col:
+        st.download_button(
+            "Download history CSV",
+            data=history_to_csv(st.session_state.prediction_history),
+            file_name="yardage_lab_prediction_history.csv",
+            mime="text/csv",
+            use_container_width=True,
+            disabled=st.session_state.prediction_history.empty,
+        )
+    with import_col:
+        uploaded_history = st.file_uploader(
+            "Import a previous history CSV",
+            type=["csv"],
+            key="history_csv_upload",
+        )
+        if uploaded_history is not None:
+            try:
+                imported = history_from_csv(uploaded_history.getvalue())
+                st.session_state.prediction_history = merge_history(
+                    st.session_state.prediction_history, imported
+                )
+                st.success(f"Imported/merged {len(imported)} prediction records. Download the merged file to keep it.")
+            except ValueError as exc:
+                st.error(str(exc))
+    
 
 st.caption(
     "Storage note: this first release keeps records in the active app session. "

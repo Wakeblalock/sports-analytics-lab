@@ -79,7 +79,10 @@ def load_team_averages(year: int) -> dict:
 
     totals = defaultdict(lambda: {
         "off_pass": 0.0, "off_rush": 0.0, "def_pass_allowed": 0.0,
-        "def_rush_allowed": 0.0, "games": 0, "game_rows": []
+        "def_rush_allowed": 0.0,
+        "plays_for": 0.0, "plays_against": 0.0,
+        "pass_attempts": 0.0, "rush_attempts": 0.0,
+        "games": 0, "game_rows": []
     })
 
     def game_yards(team_record):

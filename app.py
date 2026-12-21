@@ -241,16 +241,27 @@ st.markdown(
 st.caption("The projected margin redistributes a small amount of projected yardage between passing and rushing: the trailing team gets a passing nudge, while the leading team gets a rushing nudge. Combined projected yards are held constant. The game total is displayed as scoring context; it does not independently change yardage.")
 
 st.subheader("Projected matchup")
-summary = pd.DataFrame([
-    {"Team": away_name, "Baseline passing": away_projection["passing"], "Adjusted passing": away_adjusted["passing"], "Baseline rushing": away_projection["rushing"], "Adjusted rushing": away_adjusted["rushing"], "Adjusted total": away_adjusted["total"]},
-    {"Team": home_name, "Baseline passing": home_projection["passing"], "Adjusted passing": home_adjusted["passing"], "Baseline rushing": home_projection["rushing"], "Adjusted rushing": home_adjusted["rushing"], "Adjusted total": home_adjusted["total"]},
-])
-st.dataframe(summary.round(1), use_container_width=True, hide_index=True)
+st.caption("The two team cards show the game-script-adjusted yardage projection. Baseline totals remain available for comparison.")
 
-m1, m2, m3 = st.columns(3)
-m1.metric(f"{away_name} adjusted total", f'{away_adjusted["total"]:.1f} yds', f'{away_adjusted["total"] - away_projection["total"]:+.1f} vs baseline')
-m2.metric(f"{home_name} adjusted total", f'{home_adjusted["total"]:.1f} yds', f'{home_adjusted["total"] - home_projection["total"]:+.1f} vs baseline')
-m3.metric("Combined adjusted yards", f'{away_adjusted["total"] + home_adjusted["total"]:.1f} yds')
+away_card, home_card = st.columns(2, gap="large")
+with away_card:
+    with st.container(border=True):
+        st.markdown(f"### ✈️ {away_name}")
+        st.caption("AWAY TEAM · PROJECTED YARDAGE")
+        a1, a2, a3 = st.columns(3)
+        a1.metric("Passing", f'{away_adjusted["passing"]:.1f}', f'{away_adjusted["passing"] - away_projection["passing"]:+.1f}')
+        a2.metric("Rushing", f'{away_adjusted["rushing"]:.1f}', f'{away_adjusted["rushing"] - away_projection["rushing"]:+.1f}')
+        a3.metric("Total", f'{away_adjusted["total"]:.1f}', f'{away_adjusted["total"] - away_projection["total"]:+.1f}')
+with home_card:
+    with st.container(border=True):
+        st.markdown(f"### 🏠 {home_name}")
+        st.caption("HOME TEAM · PROJECTED YARDAGE")
+        h1, h2, h3 = st.columns(3)
+        h1.metric("Passing", f'{home_adjusted["passing"]:.1f}', f'{home_adjusted["passing"] - home_projection["passing"]:+.1f}')
+        h2.metric("Rushing", f'{home_adjusted["rushing"]:.1f}', f'{home_adjusted["rushing"] - home_projection["rushing"]:+.1f}')
+        h3.metric("Total", f'{home_adjusted["total"]:.1f}', f'{home_adjusted["total"] - home_projection["total"]:+.1f}')
+
+st.metric("Combined projected yardage", f'{away_adjusted["total"] + home_adjusted["total"]:.1f} yds')
 
 st.subheader("Projection comparison")
 comparison = pd.DataFrame({

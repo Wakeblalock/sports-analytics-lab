@@ -2,13 +2,15 @@
 
 A browser-based Streamlit prototype for college football team yardage projections.
 
-## V0.4 features
+## V0.5 features
 
 - Optional live CollegeFootballData (CFBD) integration.
 - Season selector and FBS team matchup selection.
 - Passing and rushing offensive averages plus opponent yards allowed, calculated from CFBD game box scores.
 - Recent five-game medians to reduce the effect of outlier performances.
 - Initial opponent-strength normalization using the season averages of each team's opponents.
+- Manual projected home-team margin and game-total inputs, with an adjustable game-script pass/rush mix heuristic.
+- Side-by-side baseline and game-script-adjusted yardage projections.
 - Editable model inputs, national benchmarks, matchup projections, and charts.
 - Sample-data fallback when live data is disabled or unavailable.
 
@@ -56,7 +58,9 @@ Passing and rushing are projected separately and summed for total projected offe
 - The app computes per-game averages from games returned by the API. Teams with no returned game records are not listed.
 - National benchmarks remain editable prototype defaults (225 passing yards/game and 150 rushing yards/game); they are not automatically calculated from the live season yet.
 - Opponent-strength normalization is an initial schedule adjustment based on opponents' season offensive and defensive yardage averages; it is not a full opponent-adjusted efficiency or play-by-play model.
-- This is still a baseline model. It does not yet adjust for pace, injuries, weather, or game script.
+- Game-script adjustments are a transparent heuristic: the expected trailing team receives a passing-volume nudge and the expected leading team receives a rushing-volume nudge. Sensitivity is capped and adjustable; this is not yet calibrated against play-by-play data.
+- The manually entered game total is used to display an implied score and does not independently change yardage.
+- Automatic sportsbook-line retrieval, pace, injuries, and weather are not yet included.
 - Sample team values are fictional and used only when live mode is turned off or unavailable.
 
 ## Files
